@@ -10,13 +10,17 @@ public class Part : MonoBehaviour
     Quaternion currentRotation = Quaternion.identity;
     private bool placed = false;
     public GameManager gm;
+    public List<Material> originalMaterials = new List<Material>();
 
     public Vector3Int GetGridPosition() { return gridPos; }
     public bool GetPlaced() { return placed; }
 
-    void Start()
+    public void Init()
     {
         originalCells = new List<Vector3Int>(occupiedCells);
+        MeshRenderer topRenderer = GetComponent<MeshRenderer>();
+        if (topRenderer != null) originalMaterials.Add(topRenderer.material);
+        foreach (MeshRenderer childRenderer in GetComponentsInChildren<MeshRenderer>()) originalMaterials.Add(childRenderer.material);
     }
 
     public void SetPlaced(bool newPlaced)
@@ -24,18 +28,40 @@ public class Part : MonoBehaviour
         placed = newPlaced;
         if(placed)
         {
-            //todo
+            ToggleCollisions(true);
+            SetHolograph(null);
         } else
         {
-            Collider topCollider = GetComponent<Collider>();
-            if (topCollider != null) topCollider.enabled = false;
-            foreach (Collider childCollider in GetComponentsInChildren<Collider>()) childCollider.enabled = false;
+            ToggleCollisions(false);
         }
+    }
+
+    void ToggleCollisions(bool on)
+    {
+        Collider topCollider = GetComponent<Collider>();
+        if (topCollider != null) topCollider.enabled = false;
+        foreach (Collider childCollider in GetComponentsInChildren<Collider>()) childCollider.enabled = on;
     }
 
     public void SetHolograph(Material m)
     {
-        foreach (MeshRenderer childRenderer in GetComponentsInChildren<MeshRenderer>()) childRenderer.material = m;
+        if (m == null)
+        {
+            List<MeshRenderer> renderers = new List<MeshRenderer>();
+            MeshRenderer topRenderer = GetComponent<MeshRenderer>();
+            if (topRenderer != null) renderers.Add(topRenderer);
+            renderers.AddRange(GetComponentsInChildren<MeshRenderer>());
+            for (int i = 0; i < originalMaterials.Count; i++)
+            {
+                renderers[i].material = originalMaterials[i];
+                Debug.Log(renderers[i].material);
+            }
+        } else
+        {
+            MeshRenderer topRenderer = GetComponent<MeshRenderer>();
+            if (topRenderer != null) topRenderer.material = m;
+            foreach (MeshRenderer childRenderer in GetComponentsInChildren<MeshRenderer>()) childRenderer.material = m;
+        }
     }
     
 

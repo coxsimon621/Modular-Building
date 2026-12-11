@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
@@ -16,15 +17,13 @@ public class GameManager : MonoBehaviour
     void Start()
     {
         Part startingPart = GameObject.Instantiate(startingPartPref).GetComponent<Part>();
+        startingPart.Init();
         startingPart.SetGridPosition(Vector3Int.zero);
         parts.Add(startingPart);
         startingPart.gm = this;
         startingPart.SetPlaced(true);
 
-        placePart = GameObject.Instantiate(placePartPref).GetComponent<Part>();
-        placePart.SetGridPosition(Vector3Int.zero);
-        placePart.gm = this;
-        placePart.SetPlaced(false);
+        NewPlacePart();
     }
 
     // Update is called once per frame
@@ -32,8 +31,30 @@ public class GameManager : MonoBehaviour
     {
         MovePlacePart();
         ListenToInput();
+        SetPlacePartHolograph();
+    }
+
+    void SetPlacePartHolograph()
+    {
+        if (placePart.GetPlaced()) return;
         if (PartCanBePlaced()) placePart.SetHolograph(holographBlue);
         else placePart.SetHolograph(holographRed);
+    }
+
+    void FinalizePlacement()
+    {
+        placePart.SetPlaced(true);
+        parts.Add(placePart);
+        NewPlacePart();
+    }
+
+    void NewPlacePart()
+    {
+        placePart = GameObject.Instantiate(placePartPref).GetComponent<Part>();
+        placePart.Init();
+        placePart.SetGridPosition(Vector3Int.zero);
+        placePart.gm = this;
+        placePart.SetPlaced(false);
     }
 
     bool PartCanBePlaced()
@@ -57,7 +78,7 @@ public class GameManager : MonoBehaviour
         RaycastHit hit;
         if (Physics.Raycast(ray, out hit, 100))
         {
-            Part collidedPart = hit.transform.gameObject.GetComponent<Part>();
+            Part collidedPart = hit.transform.gameObject.GetComponentInParent<Part>();
             if (collidedPart == null) return;
             Vector3Int nearestGridCenter = NearestGridCenter(hit.point, collidedPart);
             Vector3 centerToHit = hit.point - nearestGridCenter;
@@ -77,6 +98,10 @@ public class GameManager : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.E))
         {
             placePart.Rotate(false);
+        }
+        if (Input.GetMouseButtonDown(0) && PartCanBePlaced())
+        {
+            FinalizePlacement();
         }
     }
 
@@ -113,14 +138,25 @@ public class GameManager : MonoBehaviour
 
     private void OnDrawGizmos()
     {
-        return;
-        Gizmos.color = Color.red;
-        Gizmos.DrawLine(hitpt, nearestCenter);
-        Gizmos.DrawWireCube(nearestCenter, Vector3.one);
+        /**
         Gizmos.color = Color.blue;
         foreach(Vector3Int occupiedCell in placePart.occupiedCells)
         {
             Gizmos.DrawWireCube(occupiedCell + placePart.GetGridPosition(), Vector3.one);
         }
+
+        Gizmos.color = Color.green;
+        foreach (Part part in parts)
+        {
+            foreach (Vector3Int occupiedCell in part.occupiedCells)
+            {
+                Gizmos.DrawWireCube(occupiedCell + part.GetGridPosition(), Vector3.one);
+            }
+        }
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawLine(hitpt, nearestCenter);
+        Gizmos.DrawWireCube(nearestCenter, Vector3.one);
+        **/
     }
 }
