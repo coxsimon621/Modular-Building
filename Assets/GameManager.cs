@@ -26,9 +26,15 @@ public class GameManager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        MovePlacePart();
+        ListenToInput();
+    }
+
+    void MovePlacePart()
+    {
         Ray ray = cam.ScreenPointToRay(Input.mousePosition);
         RaycastHit hit;
-        if(Physics.Raycast(ray, out hit, 100))
+        if (Physics.Raycast(ray, out hit, 100))
         {
             Part collidedPart = hit.transform.gameObject.GetComponent<Part>();
             if (collidedPart == null) return;
@@ -41,30 +47,36 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    Vector3Int NearestGridCenter(Vector3 inPos, Part p)
+    void ListenToInput()
+    {
+        if (Input.GetKeyDown(KeyCode.Q))
+        {
+            placePart.Rotate(true);
+        }
+        if (Input.GetKeyDown(KeyCode.E))
+        {
+            placePart.Rotate(false);
+        }
+    }
+
+    public static Vector3Int NearestGridCenter(Vector3 inPos, Part p)
     {
         Vector3Int closest = p.GetGridPosition();
         float closestDist = float.MaxValue;
-        for(int x = 0; x < p.dimensions.x; x++)
+        foreach(Vector3Int occupiedCell in p.occupiedCells)
         {
-            for (int y = 0; y < p.dimensions.y; y++)
+            Vector3Int tempGridCell = occupiedCell + p.GetGridPosition();
+            float tempDist = (inPos - tempGridCell).magnitude;
+            if (tempDist < closestDist)
             {
-                for (int z = 0; z < p.dimensions.z; z++)
-                {
-                    Vector3Int tempGridCell = new Vector3Int(x, y, z) + p.GetGridPosition();
-                    float tempDist = (inPos - tempGridCell).magnitude;
-                    if(tempDist < closestDist)
-                    {
-                        closestDist = tempDist;
-                        closest = tempGridCell;
-                    }
-                }
+                closestDist = tempDist;
+                closest = tempGridCell;
             }
         }
         return closest;
     }
 
-    Vector3Int SimplifyDirection(Vector3 dir)
+    public static Vector3Int SimplifyDirection(Vector3 dir)
     {
         if(Mathf.Abs(dir.x) > Mathf.Abs(dir.y) && Mathf.Abs(dir.x) > Mathf.Abs(dir.z))
         {
@@ -80,10 +92,13 @@ public class GameManager : MonoBehaviour
 
     private void OnDrawGizmos()
     {
-        //Gizmos.DrawSphere(hitpt, 0.1f);
-        //Gizmos.DrawSphere(nearestCenter, 0.1f);
         Gizmos.color = Color.red;
         Gizmos.DrawLine(hitpt, nearestCenter);
         Gizmos.DrawWireCube(nearestCenter, Vector3.one);
+        Gizmos.color = Color.blue;
+        foreach(Vector3Int occupiedCell in placePart.occupiedCells)
+        {
+            Gizmos.DrawWireCube(occupiedCell + placePart.GetGridPosition(), Vector3.one);
+        }
     }
 }

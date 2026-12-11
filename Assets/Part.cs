@@ -1,14 +1,39 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Part : MonoBehaviour
 {
     private Vector3Int gridPos;
-    public Vector3Int dimensions = Vector3Int.one;
-    public Vector3Int GetGridPosition() { return gridPos; }
-    
+
+    public List<Vector3Int> occupiedCells = new List<Vector3Int>() { Vector3Int.zero };
+    List<Vector3Int> originalCells;
+    Quaternion currentRotation = Quaternion.identity;
+
+    void Start()
+    {
+        originalCells = new List<Vector3Int>(occupiedCells);
+    }
+
+    public Vector3Int GetGridPosition()
+    {
+        return gridPos;
+    }
+
     public void SetGridPosition(Vector3Int newPos)
     {
         gridPos = newPos;
         transform.position = gridPos;
+    }
+
+    public void Rotate(bool xzPlane)
+    {
+        Quaternion rotation = xzPlane ? Quaternion.Euler(0, 0, 90) : Quaternion.Euler(90, 0, 0);
+        currentRotation *= rotation;
+        transform.localRotation = currentRotation;
+        for (int i = 0; i < originalCells.Count; i++)
+        {
+            Vector3 rotatedCell = currentRotation * (Vector3)originalCells[i];
+            occupiedCells[i] = new Vector3Int(Mathf.RoundToInt(rotatedCell.x), Mathf.RoundToInt(rotatedCell.y), Mathf.RoundToInt(rotatedCell.z));
+        }
     }
 }

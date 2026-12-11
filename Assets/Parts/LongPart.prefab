@@ -157,4 +157,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b2ccc74cf4168644581a917f0b8f25b8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  dimensions: {x: 1, y: 2, z: 1}
+  occupiedCells:
+  - {x: 0, y: 0, z: 0}
+  - {x: 0, y: 1, z: 0}
