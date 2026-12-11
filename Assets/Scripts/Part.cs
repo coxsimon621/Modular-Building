@@ -8,16 +8,36 @@ public class Part : MonoBehaviour
     public List<Vector3Int> occupiedCells = new List<Vector3Int>() { Vector3Int.zero };
     List<Vector3Int> originalCells;
     Quaternion currentRotation = Quaternion.identity;
+    private bool placed = false;
+    public GameManager gm;
+
+    public Vector3Int GetGridPosition() { return gridPos; }
+    public bool GetPlaced() { return placed; }
 
     void Start()
     {
         originalCells = new List<Vector3Int>(occupiedCells);
     }
 
-    public Vector3Int GetGridPosition()
+    public void SetPlaced(bool newPlaced)
     {
-        return gridPos;
+        placed = newPlaced;
+        if(placed)
+        {
+            //todo
+        } else
+        {
+            Collider topCollider = GetComponent<Collider>();
+            if (topCollider != null) topCollider.enabled = false;
+            foreach (Collider childCollider in GetComponentsInChildren<Collider>()) childCollider.enabled = false;
+        }
     }
+
+    public void SetHolograph(Material m)
+    {
+        foreach (MeshRenderer childRenderer in GetComponentsInChildren<MeshRenderer>()) childRenderer.material = m;
+    }
+    
 
     public void SetGridPosition(Vector3Int newPos)
     {

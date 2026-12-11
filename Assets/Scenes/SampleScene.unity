@@ -434,7 +434,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   cam: {fileID: 330585545}
   startingPartPref: {fileID: 8798670825554940878, guid: 1ae6f3e114af75146be0788ba5bdc00c, type: 3}
-  placePartPref: {fileID: 3664479371095124026, guid: 5a51d8ec0e89053498dcc2d46688c222, type: 3}
+  placePartPref: {fileID: 8798670825554940878, guid: 659a1b0a84071a74b88a4399bbd6201e, type: 3}
+  holographBlue: {fileID: 2100000, guid: 08ce2fbe38bbada47b1fbd8c398732fc, type: 2}
+  holographRed: {fileID: 2100000, guid: 3ffce5055e8157b4592574d19e230776, type: 2}
 --- !u!4 &546464638
 Transform:
   m_ObjectHideFlags: 0

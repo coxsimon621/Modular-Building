@@ -1,26 +1,30 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
     public Camera cam;
-    public GameObject test;
     public GameObject startingPartPref;
     public GameObject placePartPref;
     Part placePart;
     Vector3 hitpt = Vector3.zero;
     Vector3 nearestCenter = Vector3.zero;
+    List<Part> parts = new List<Part>();
+    public Material holographBlue;
+    public Material holographRed;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        Part testx = GameObject.Instantiate(test).GetComponent<Part>();
-        testx.SetGridPosition(new Vector3Int(2,0,0));
-
         Part startingPart = GameObject.Instantiate(startingPartPref).GetComponent<Part>();
         startingPart.SetGridPosition(Vector3Int.zero);
+        parts.Add(startingPart);
+        startingPart.gm = this;
+        startingPart.SetPlaced(true);
 
         placePart = GameObject.Instantiate(placePartPref).GetComponent<Part>();
         placePart.SetGridPosition(Vector3Int.zero);
-        placePart.GetComponent<Collider>().enabled = false;
+        placePart.gm = this;
+        placePart.SetPlaced(false);
     }
 
     // Update is called once per frame
@@ -28,6 +32,23 @@ public class GameManager : MonoBehaviour
     {
         MovePlacePart();
         ListenToInput();
+        if (PartCanBePlaced()) placePart.SetHolograph(holographBlue);
+        else placePart.SetHolograph(holographRed);
+    }
+
+    bool PartCanBePlaced()
+    {
+        foreach(Vector3Int placeCell in placePart.occupiedCells)
+        {
+            foreach(Part part in parts)
+            {
+                foreach(Vector3Int existingCell in part.occupiedCells)
+                {
+                    if ((placeCell + placePart.GetGridPosition()).Equals(existingCell + part.GetGridPosition())) return false;
+                }
+            }
+        }
+        return true;
     }
 
     void MovePlacePart()
@@ -92,6 +113,7 @@ public class GameManager : MonoBehaviour
 
     private void OnDrawGizmos()
     {
+        return;
         Gizmos.color = Color.red;
         Gizmos.DrawLine(hitpt, nearestCenter);
         Gizmos.DrawWireCube(nearestCenter, Vector3.one);
