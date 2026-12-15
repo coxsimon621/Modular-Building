@@ -18,8 +18,6 @@ public class Part : MonoBehaviour
     public void Init()
     {
         originalCells = new List<Vector3Int>(occupiedCells);
-        MeshRenderer topRenderer = GetComponent<MeshRenderer>();
-        if (topRenderer != null) originalMaterials.Add(topRenderer.material);
         foreach (MeshRenderer childRenderer in GetComponentsInChildren<MeshRenderer>()) originalMaterials.Add(childRenderer.material);
     }
 
@@ -38,9 +36,8 @@ public class Part : MonoBehaviour
 
     void ToggleCollisions(bool on)
     {
-        Collider topCollider = GetComponent<Collider>();
-        if (topCollider != null) topCollider.enabled = false;
         foreach (Collider childCollider in GetComponentsInChildren<Collider>()) childCollider.enabled = on;
+        if(on) Physics.SyncTransforms();
     }
 
     public void SetHolograph(Material m)
@@ -48,18 +45,13 @@ public class Part : MonoBehaviour
         if (m == null)
         {
             List<MeshRenderer> renderers = new List<MeshRenderer>();
-            MeshRenderer topRenderer = GetComponent<MeshRenderer>();
-            if (topRenderer != null) renderers.Add(topRenderer);
             renderers.AddRange(GetComponentsInChildren<MeshRenderer>());
             for (int i = 0; i < originalMaterials.Count; i++)
             {
                 renderers[i].material = originalMaterials[i];
-                Debug.Log(renderers[i].material);
             }
         } else
         {
-            MeshRenderer topRenderer = GetComponent<MeshRenderer>();
-            if (topRenderer != null) topRenderer.material = m;
             foreach (MeshRenderer childRenderer in GetComponentsInChildren<MeshRenderer>()) childRenderer.material = m;
         }
     }

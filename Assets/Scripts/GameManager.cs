@@ -1,18 +1,20 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using TMPro;
 
 public class GameManager : MonoBehaviour
 {
     public Camera cam;
     public GameObject startingPartPref;
-    public GameObject placePartPref;
     Part placePart;
     Vector3 hitpt = Vector3.zero;
     Vector3 nearestCenter = Vector3.zero;
     List<Part> parts = new List<Part>();
     public Material holographBlue;
     public Material holographRed;
+    public TMP_Dropdown partSelector;
+    List<Part> partsCatalogue = new List<Part>();
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -23,7 +25,25 @@ public class GameManager : MonoBehaviour
         startingPart.gm = this;
         startingPart.SetPlaced(true);
 
-        NewPlacePart();
+        ReadParts();
+        InitPartSelector();
+
+        NewPlacePart(partSelector.value);
+    }
+
+    void ReadParts() {
+        Part[] files = Resources.LoadAll<Part>("Parts");
+        foreach (Part file in files) partsCatalogue.Add((Part)file);
+    }
+
+    void InitPartSelector()
+    {
+        foreach(Part p in partsCatalogue) {
+            partSelector.options.Add(new TMP_Dropdown.OptionData(p.name));
+        }
+        partSelector.value = 0;
+        partSelector.onValueChanged.AddListener(NewPlacePart);
+        partSelector.RefreshShownValue();
     }
 
     // Update is called once per frame
@@ -45,12 +65,17 @@ public class GameManager : MonoBehaviour
     {
         placePart.SetPlaced(true);
         parts.Add(placePart);
-        NewPlacePart();
+        NewPlacePart(partSelector.value);
     }
 
-    void NewPlacePart()
+    void NewPlacePart(int partIndex)
     {
-        placePart = GameObject.Instantiate(placePartPref).GetComponent<Part>();
+        if (placePart != null && !placePart.GetPlaced()) 
+        {
+            Destroy(placePart.gameObject);
+            parts.Remove(placePart);
+        }
+        placePart = GameObject.Instantiate(partsCatalogue[partIndex]).GetComponent<Part>();
         placePart.Init();
         placePart.SetGridPosition(Vector3Int.zero);
         placePart.gm = this;
@@ -99,9 +124,11 @@ public class GameManager : MonoBehaviour
         {
             placePart.Rotate(false);
         }
-        if (Input.GetMouseButtonDown(0) && PartCanBePlaced())
-        {
-            FinalizePlacement();
+        if(!UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) {
+            if (Input.GetMouseButtonDown(0) && PartCanBePlaced())
+            {
+                FinalizePlacement();
+            }
         }
     }
 
@@ -138,7 +165,7 @@ public class GameManager : MonoBehaviour
 
     private void OnDrawGizmos()
     {
-        /**
+        if (placePart == null) return;
         Gizmos.color = Color.blue;
         foreach(Vector3Int occupiedCell in placePart.occupiedCells)
         {
@@ -157,6 +184,6 @@ public class GameManager : MonoBehaviour
         Gizmos.color = Color.red;
         Gizmos.DrawLine(hitpt, nearestCenter);
         Gizmos.DrawWireCube(nearestCenter, Vector3.one);
-        **/
+        
     }
 }
