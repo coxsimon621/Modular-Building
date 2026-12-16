@@ -24,7 +24,7 @@ public class CameraOrbit : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetMouseButton(2) || Input.GetMouseButton(1)) //middle mouse button or right click
+        if (Input.GetMouseButton(2)) //middle mouse button
         {
             yaw += Input.GetAxis("Mouse X") * sensitivity;
             pitch -= Input.GetAxis("Mouse Y") * sensitivity;

@@ -27,7 +27,7 @@ Transform:
   m_GameObject: {fileID: 5667366057943114117}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -54,13 +54,13 @@ MonoBehaviour:
     - key: {x: 1, y: 0, z: 0}
       value: 0
     - key: {x: 0, y: 1, z: 0}
-      value: 3
+      value: 1
     - key: {x: 0, y: -1, z: 0}
-      value: 3
+      value: 1
     - key: {x: 0, y: 0, z: 1}
-      value: 3
+      value: 1
     - key: {x: 0, y: 0, z: -1}
-      value: 3
+      value: 1
   - pos: {x: 1, y: 0, z: 0}
     surfaces:
     - key: {x: -1, y: 0, z: 0}
@@ -68,13 +68,13 @@ MonoBehaviour:
     - key: {x: 1, y: 0, z: 0}
       value: 2
     - key: {x: 0, y: 1, z: 0}
-      value: 3
+      value: 1
     - key: {x: 0, y: -1, z: 0}
-      value: 3
+      value: 1
     - key: {x: 0, y: 0, z: 1}
-      value: 3
+      value: 1
     - key: {x: 0, y: 0, z: -1}
-      value: 3
+      value: 1
   originalMaterials: []
   shapeVariants: []
 --- !u!65 &6707504817963455144

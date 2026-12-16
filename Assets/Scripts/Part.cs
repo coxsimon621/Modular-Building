@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum SurfaceType {Closed, Flat, Center, All};
+public enum SurfaceType {Closed, Flat, Center, Line, All};
 
 public class Part : MonoBehaviour
 {
