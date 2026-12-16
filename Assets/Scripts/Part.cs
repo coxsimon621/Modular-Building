@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum SurfaceType {Closed, Flat, Center};
+public enum SurfaceType {Closed, Flat, Center, All};
 
 public class Part : MonoBehaviour
 {
@@ -84,5 +84,30 @@ public class Part : MonoBehaviour
             );
             occupiedCells[i].RotateSurfaces(currentRotation);
         }
+    }
+
+    public static bool CanSurfacesConnect(SurfaceType surfaceA, SurfaceType surfaceB)
+    {
+        if (surfaceA == SurfaceType.Closed || surfaceB == SurfaceType.Closed) return false;
+        if (surfaceA == SurfaceType.All || surfaceB == SurfaceType.All) return true;
+        switch(surfaceA) {
+            case SurfaceType.Flat:
+                switch(surfaceB) {
+                    case SurfaceType.Flat:
+                        return true;
+                    case SurfaceType.Center:
+                        return false;
+                }
+                break;
+            case SurfaceType.Center:
+                switch(surfaceB) {
+                    case SurfaceType.Flat:
+                        return false;
+                    case SurfaceType.Center:
+                        return true;
+                }
+                break;
+        }
+        return true;
     }
 }

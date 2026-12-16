@@ -84,17 +84,43 @@ public class GameManager : MonoBehaviour
 
     bool PartCanBePlaced()
     {
+        return !PartOverlapsOthers() && PartSurfacesMatch();
+    }
+
+    bool PartSurfacesMatch() {
+        foreach(PartCell placeCell in placePart.occupiedCells)
+        {
+            foreach(KeyValuePair<Vector3Int,SurfaceType> surface in placeCell.surfaces)
+            {
+                foreach(Part part in parts)
+                {
+                    foreach(PartCell existingCell in part.occupiedCells)
+                    {
+                        //Debug.Log((placeCell.pos + placePart.GetGridPosition() + surface.Key) + ", " + (existingCell.pos + part.GetGridPosition()));
+                        if ((placeCell.pos + placePart.GetGridPosition() + surface.Key).Equals(existingCell.pos + part.GetGridPosition())) {
+                            //touching surfaces
+                            //Debug.Log("Touching surfaces: " + surface.Value + ", " + existingCell.surfaces[surface.Key * -1]);
+                            if(!Part.CanSurfacesConnect(surface.Value,existingCell.surfaces[surface.Key * -1])) return false;
+                        }
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    bool PartOverlapsOthers() {
         foreach(PartCell placeCell in placePart.occupiedCells)
         {
             foreach(Part part in parts)
             {
                 foreach(PartCell existingCell in part.occupiedCells)
                 {
-                    if ((placeCell.pos + placePart.GetGridPosition()).Equals(existingCell.pos + part.GetGridPosition())) return false;
+                    if ((placeCell.pos + placePart.GetGridPosition()).Equals(existingCell.pos + part.GetGridPosition())) return true;
                 }
             }
         }
-        return true;
+        return false;
     }
 
     void MovePlacePart()
@@ -175,6 +201,7 @@ public class GameManager : MonoBehaviour
                 if (surface.Value == SurfaceType.Closed) continue;
                 if (surface.Value == SurfaceType.Flat) Gizmos.color = Color.orange;
                 if (surface.Value == SurfaceType.Center) Gizmos.color = Color.purple;
+                if (surface.Value == SurfaceType.All) Gizmos.color = Color.red;
                 Gizmos.DrawSphere(occupiedCell.pos + placePart.GetGridPosition() + (Vector3)surface.Key * 0.5f, 0.15f);
             }
         }

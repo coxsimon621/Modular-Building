@@ -125,3 +125,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b2ccc74cf4168644581a917f0b8f25b8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Part
+  occupiedCells:
+  - pos: {x: 0, y: 0, z: 0}
+    surfaces:
+    - key: {x: -1, y: 0, z: 0}
+      value: 2
+    - key: {x: 1, y: 0, z: 0}
+      value: 2
+    - key: {x: 0, y: 1, z: 0}
+      value: 2
+    - key: {x: 0, y: -1, z: 0}
+      value: 2
+    - key: {x: 0, y: 0, z: 1}
+      value: 2
+    - key: {x: 0, y: 0, z: -1}
+      value: 2
+  gm: {fileID: 0}
+  originalMaterials: []
