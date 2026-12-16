@@ -1,18 +1,20 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using TMPro;
 
 public class GameManager : MonoBehaviour
 {
     public Camera cam;
     public GameObject startingPartPref;
-    public GameObject placePartPref;
     Part placePart;
     Vector3 hitpt = Vector3.zero;
     Vector3 nearestCenter = Vector3.zero;
     List<Part> parts = new List<Part>();
     public Material holographBlue;
     public Material holographRed;
+    public TMP_Dropdown partSelector;
+    List<Part> partsCatalogue = new List<Part>();
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -23,7 +25,25 @@ public class GameManager : MonoBehaviour
         startingPart.gm = this;
         startingPart.SetPlaced(true);
 
-        NewPlacePart();
+        ReadParts();
+        InitPartSelector();
+
+        NewPlacePart(partSelector.value);
+    }
+
+    void ReadParts() {
+        Part[] files = Resources.LoadAll<Part>("Parts");
+        foreach (Part file in files) partsCatalogue.Add((Part)file);
+    }
+
+    void InitPartSelector()
+    {
+        foreach(Part p in partsCatalogue) {
+            partSelector.options.Add(new TMP_Dropdown.OptionData(p.name));
+        }
+        partSelector.value = 0;
+        partSelector.onValueChanged.AddListener(NewPlacePart);
+        partSelector.RefreshShownValue();
     }
 
     // Update is called once per frame
@@ -45,12 +65,17 @@ public class GameManager : MonoBehaviour
     {
         placePart.SetPlaced(true);
         parts.Add(placePart);
-        NewPlacePart();
+        NewPlacePart(partSelector.value);
     }
 
-    void NewPlacePart()
+    void NewPlacePart(int partIndex)
     {
-        placePart = GameObject.Instantiate(placePartPref).GetComponent<Part>();
+        if (placePart != null && !placePart.GetPlaced()) 
+        {
+            Destroy(placePart.gameObject);
+            parts.Remove(placePart);
+        }
+        placePart = GameObject.Instantiate(partsCatalogue[partIndex]).GetComponent<Part>();
         placePart.Init();
         placePart.SetGridPosition(Vector3Int.zero);
         placePart.gm = this;
@@ -59,17 +84,43 @@ public class GameManager : MonoBehaviour
 
     bool PartCanBePlaced()
     {
-        foreach(Vector3Int placeCell in placePart.occupiedCells)
+        return !PartOverlapsOthers() && PartSurfacesMatch();
+    }
+
+    bool PartSurfacesMatch() {
+        foreach(PartCell placeCell in placePart.occupiedCells)
         {
-            foreach(Part part in parts)
+            foreach(KeyValuePair<Vector3Int,SurfaceType> surface in placeCell.surfaces)
             {
-                foreach(Vector3Int existingCell in part.occupiedCells)
+                foreach(Part part in parts)
                 {
-                    if ((placeCell + placePart.GetGridPosition()).Equals(existingCell + part.GetGridPosition())) return false;
+                    foreach(PartCell existingCell in part.occupiedCells)
+                    {
+                        //Debug.Log((placeCell.pos + placePart.GetGridPosition() + surface.Key) + ", " + (existingCell.pos + part.GetGridPosition()));
+                        if ((placeCell.pos + placePart.GetGridPosition() + surface.Key).Equals(existingCell.pos + part.GetGridPosition())) {
+                            //touching surfaces
+                            //Debug.Log("Touching surfaces: " + surface.Value + ", " + existingCell.surfaces[surface.Key * -1]);
+                            if(!Part.CanSurfacesConnect(surface.Value,existingCell.surfaces[surface.Key * -1])) return false;
+                        }
+                    }
                 }
             }
         }
         return true;
+    }
+
+    bool PartOverlapsOthers() {
+        foreach(PartCell placeCell in placePart.occupiedCells)
+        {
+            foreach(Part part in parts)
+            {
+                foreach(PartCell existingCell in part.occupiedCells)
+                {
+                    if ((placeCell.pos + placePart.GetGridPosition()).Equals(existingCell.pos + part.GetGridPosition())) return true;
+                }
+            }
+        }
+        return false;
     }
 
     void MovePlacePart()
@@ -99,9 +150,11 @@ public class GameManager : MonoBehaviour
         {
             placePart.Rotate(false);
         }
-        if (Input.GetMouseButtonDown(0) && PartCanBePlaced())
-        {
-            FinalizePlacement();
+        if(!UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) {
+            if (Input.GetMouseButtonDown(0) && PartCanBePlaced())
+            {
+                FinalizePlacement();
+            }
         }
     }
 
@@ -109,9 +162,9 @@ public class GameManager : MonoBehaviour
     {
         Vector3Int closest = p.GetGridPosition();
         float closestDist = float.MaxValue;
-        foreach(Vector3Int occupiedCell in p.occupiedCells)
+        foreach(PartCell occupiedCell in p.occupiedCells)
         {
-            Vector3Int tempGridCell = occupiedCell + p.GetGridPosition();
+            Vector3Int tempGridCell = occupiedCell.pos + p.GetGridPosition();
             float tempDist = (inPos - tempGridCell).magnitude;
             if (tempDist < closestDist)
             {
@@ -138,25 +191,33 @@ public class GameManager : MonoBehaviour
 
     private void OnDrawGizmos()
     {
-        /**
-        Gizmos.color = Color.blue;
-        foreach(Vector3Int occupiedCell in placePart.occupiedCells)
+        if (placePart == null) return;
+        
+        foreach(PartCell occupiedCell in placePart.occupiedCells)
         {
-            Gizmos.DrawWireCube(occupiedCell + placePart.GetGridPosition(), Vector3.one);
+            Gizmos.color = Color.blue;
+            Gizmos.DrawWireCube(occupiedCell.pos + placePart.GetGridPosition(), Vector3.one);
+            foreach(KeyValuePair<Vector3Int,SurfaceType> surface in occupiedCell.surfaces) {
+                if (surface.Value == SurfaceType.Closed) continue;
+                if (surface.Value == SurfaceType.Flat) Gizmos.color = Color.orange;
+                if (surface.Value == SurfaceType.Center) Gizmos.color = Color.purple;
+                if (surface.Value == SurfaceType.All) Gizmos.color = Color.red;
+                Gizmos.DrawSphere(occupiedCell.pos + placePart.GetGridPosition() + (Vector3)surface.Key * 0.5f, 0.15f);
+            }
         }
 
         Gizmos.color = Color.green;
         foreach (Part part in parts)
         {
-            foreach (Vector3Int occupiedCell in part.occupiedCells)
+            foreach (PartCell occupiedCell in part.occupiedCells)
             {
-                Gizmos.DrawWireCube(occupiedCell + part.GetGridPosition(), Vector3.one);
+                Gizmos.DrawWireCube(occupiedCell.pos + part.GetGridPosition(), Vector3.one);
             }
         }
 
         Gizmos.color = Color.red;
         Gizmos.DrawLine(hitpt, nearestCenter);
         Gizmos.DrawWireCube(nearestCenter, Vector3.one);
-        **/
+        
     }
 }

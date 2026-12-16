@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum SurfaceType {Closed, Flat, Center, All};
+
 public class Part : MonoBehaviour
 {
     private Vector3Int gridPos;
 
-    public List<Vector3Int> occupiedCells = new List<Vector3Int>() { Vector3Int.zero };
-    List<Vector3Int> originalCells;
+    public List<PartCell> occupiedCells = new List<PartCell>() { new PartCell(Vector3Int.zero) };
+    List<PartCell> originalCells;
     Quaternion currentRotation = Quaternion.identity;
     private bool placed = false;
     public GameManager gm;
@@ -17,9 +19,11 @@ public class Part : MonoBehaviour
 
     public void Init()
     {
-        originalCells = new List<Vector3Int>(occupiedCells);
-        MeshRenderer topRenderer = GetComponent<MeshRenderer>();
-        if (topRenderer != null) originalMaterials.Add(topRenderer.material);
+        originalCells = new List<PartCell>();
+        foreach (PartCell cell in occupiedCells)
+        {
+            originalCells.Add(new PartCell(cell.pos)); //these MUST be copies
+        }
         foreach (MeshRenderer childRenderer in GetComponentsInChildren<MeshRenderer>()) originalMaterials.Add(childRenderer.material);
     }
 
@@ -38,9 +42,8 @@ public class Part : MonoBehaviour
 
     void ToggleCollisions(bool on)
     {
-        Collider topCollider = GetComponent<Collider>();
-        if (topCollider != null) topCollider.enabled = false;
         foreach (Collider childCollider in GetComponentsInChildren<Collider>()) childCollider.enabled = on;
+        if(on) Physics.SyncTransforms();
     }
 
     public void SetHolograph(Material m)
@@ -48,18 +51,13 @@ public class Part : MonoBehaviour
         if (m == null)
         {
             List<MeshRenderer> renderers = new List<MeshRenderer>();
-            MeshRenderer topRenderer = GetComponent<MeshRenderer>();
-            if (topRenderer != null) renderers.Add(topRenderer);
             renderers.AddRange(GetComponentsInChildren<MeshRenderer>());
             for (int i = 0; i < originalMaterials.Count; i++)
             {
                 renderers[i].material = originalMaterials[i];
-                Debug.Log(renderers[i].material);
             }
         } else
         {
-            MeshRenderer topRenderer = GetComponent<MeshRenderer>();
-            if (topRenderer != null) topRenderer.material = m;
             foreach (MeshRenderer childRenderer in GetComponentsInChildren<MeshRenderer>()) childRenderer.material = m;
         }
     }
@@ -78,8 +76,38 @@ public class Part : MonoBehaviour
         transform.localRotation = currentRotation;
         for (int i = 0; i < originalCells.Count; i++)
         {
-            Vector3 rotatedCell = currentRotation * (Vector3)originalCells[i];
-            occupiedCells[i] = new Vector3Int(Mathf.RoundToInt(rotatedCell.x), Mathf.RoundToInt(rotatedCell.y), Mathf.RoundToInt(rotatedCell.z));
+            Vector3 rotatedPosition = currentRotation * (Vector3)originalCells[i].pos;
+            occupiedCells[i].pos = new Vector3Int(
+                Mathf.RoundToInt(rotatedPosition.x),
+                Mathf.RoundToInt(rotatedPosition.y),
+                Mathf.RoundToInt(rotatedPosition.z)
+            );
+            occupiedCells[i].RotateSurfaces(currentRotation);
         }
+    }
+
+    public static bool CanSurfacesConnect(SurfaceType surfaceA, SurfaceType surfaceB)
+    {
+        if (surfaceA == SurfaceType.Closed || surfaceB == SurfaceType.Closed) return false;
+        if (surfaceA == SurfaceType.All || surfaceB == SurfaceType.All) return true;
+        switch(surfaceA) {
+            case SurfaceType.Flat:
+                switch(surfaceB) {
+                    case SurfaceType.Flat:
+                        return true;
+                    case SurfaceType.Center:
+                        return false;
+                }
+                break;
+            case SurfaceType.Center:
+                switch(surfaceB) {
+                    case SurfaceType.Flat:
+                        return false;
+                    case SurfaceType.Center:
+                        return true;
+                }
+                break;
+        }
+        return true;
     }
 }
