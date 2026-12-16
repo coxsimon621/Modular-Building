@@ -233,7 +233,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 934136680393951640}
-  - component: {fileID: 8994204251445596161}
+  - component: {fileID: 7774242793835384662}
   m_Layer: 0
   m_Name: LPart
   m_TagString: Untagged
@@ -258,7 +258,7 @@ Transform:
   - {fileID: 2316892883977197216}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8994204251445596161
+--- !u!114 &7774242793835384662
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -269,8 +269,49 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2ccc74cf4168644581a917f0b8f25b8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: '::'
+  m_EditorClassIdentifier: Assembly-CSharp::Part
   occupiedCells:
-  - {x: 0, y: 0, z: 0}
-  - {x: 0, y: 1, z: 0}
-  - {x: 1, y: 0, z: 0}
+  - pos: {x: 0, y: 0, z: 0}
+    surfaces:
+    - key: {x: -1, y: 0, z: 0}
+      value: 0
+    - key: {x: 1, y: 0, z: 0}
+      value: 0
+    - key: {x: 0, y: 1, z: 0}
+      value: 0
+    - key: {x: 0, y: -1, z: 0}
+      value: 0
+    - key: {x: 0, y: 0, z: 1}
+      value: 0
+    - key: {x: 0, y: 0, z: -1}
+      value: 0
+  - pos: {x: 0, y: 1, z: 0}
+    surfaces:
+    - key: {x: -1, y: 0, z: 0}
+      value: 2
+    - key: {x: 1, y: 0, z: 0}
+      value: 0
+    - key: {x: 0, y: 1, z: 0}
+      value: 0
+    - key: {x: 0, y: -1, z: 0}
+      value: 0
+    - key: {x: 0, y: 0, z: 1}
+      value: 0
+    - key: {x: 0, y: 0, z: -1}
+      value: 0
+  - pos: {x: 1, y: 0, z: 0}
+    surfaces:
+    - key: {x: -1, y: 0, z: 0}
+      value: 0
+    - key: {x: 1, y: 0, z: 0}
+      value: 0
+    - key: {x: 0, y: 1, z: 0}
+      value: 0
+    - key: {x: 0, y: -1, z: 0}
+      value: 0
+    - key: {x: 0, y: 0, z: 1}
+      value: 0
+    - key: {x: 0, y: 0, z: -1}
+      value: 0
+  gm: {fileID: 0}
+  originalMaterials: []

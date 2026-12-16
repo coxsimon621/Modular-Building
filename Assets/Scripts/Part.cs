@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum SurfaceType {Closed, Flat, Center};
+
 public class Part : MonoBehaviour
 {
     private Vector3Int gridPos;
 
-    public List<Vector3Int> occupiedCells = new List<Vector3Int>() { Vector3Int.zero };
-    List<Vector3Int> originalCells;
+    public List<PartCell> occupiedCells = new List<PartCell>() { new PartCell(Vector3Int.zero) };
+    List<PartCell> originalCells;
     Quaternion currentRotation = Quaternion.identity;
     private bool placed = false;
     public GameManager gm;
@@ -17,7 +19,11 @@ public class Part : MonoBehaviour
 
     public void Init()
     {
-        originalCells = new List<Vector3Int>(occupiedCells);
+        originalCells = new List<PartCell>();
+        foreach (PartCell cell in occupiedCells)
+        {
+            originalCells.Add(new PartCell(cell.pos)); //these MUST be copies
+        }
         foreach (MeshRenderer childRenderer in GetComponentsInChildren<MeshRenderer>()) originalMaterials.Add(childRenderer.material);
     }
 
@@ -70,8 +76,13 @@ public class Part : MonoBehaviour
         transform.localRotation = currentRotation;
         for (int i = 0; i < originalCells.Count; i++)
         {
-            Vector3 rotatedCell = currentRotation * (Vector3)originalCells[i];
-            occupiedCells[i] = new Vector3Int(Mathf.RoundToInt(rotatedCell.x), Mathf.RoundToInt(rotatedCell.y), Mathf.RoundToInt(rotatedCell.z));
+            Vector3 rotatedPosition = currentRotation * (Vector3)originalCells[i].pos;
+            occupiedCells[i].pos = new Vector3Int(
+                Mathf.RoundToInt(rotatedPosition.x),
+                Mathf.RoundToInt(rotatedPosition.y),
+                Mathf.RoundToInt(rotatedPosition.z)
+            );
+            occupiedCells[i].RotateSurfaces(currentRotation);
         }
     }
 }

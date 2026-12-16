@@ -84,13 +84,13 @@ public class GameManager : MonoBehaviour
 
     bool PartCanBePlaced()
     {
-        foreach(Vector3Int placeCell in placePart.occupiedCells)
+        foreach(PartCell placeCell in placePart.occupiedCells)
         {
             foreach(Part part in parts)
             {
-                foreach(Vector3Int existingCell in part.occupiedCells)
+                foreach(PartCell existingCell in part.occupiedCells)
                 {
-                    if ((placeCell + placePart.GetGridPosition()).Equals(existingCell + part.GetGridPosition())) return false;
+                    if ((placeCell.pos + placePart.GetGridPosition()).Equals(existingCell.pos + part.GetGridPosition())) return false;
                 }
             }
         }
@@ -136,9 +136,9 @@ public class GameManager : MonoBehaviour
     {
         Vector3Int closest = p.GetGridPosition();
         float closestDist = float.MaxValue;
-        foreach(Vector3Int occupiedCell in p.occupiedCells)
+        foreach(PartCell occupiedCell in p.occupiedCells)
         {
-            Vector3Int tempGridCell = occupiedCell + p.GetGridPosition();
+            Vector3Int tempGridCell = occupiedCell.pos + p.GetGridPosition();
             float tempDist = (inPos - tempGridCell).magnitude;
             if (tempDist < closestDist)
             {
@@ -166,18 +166,25 @@ public class GameManager : MonoBehaviour
     private void OnDrawGizmos()
     {
         if (placePart == null) return;
-        Gizmos.color = Color.blue;
-        foreach(Vector3Int occupiedCell in placePart.occupiedCells)
+        
+        foreach(PartCell occupiedCell in placePart.occupiedCells)
         {
-            Gizmos.DrawWireCube(occupiedCell + placePart.GetGridPosition(), Vector3.one);
+            Gizmos.color = Color.blue;
+            Gizmos.DrawWireCube(occupiedCell.pos + placePart.GetGridPosition(), Vector3.one);
+            foreach(KeyValuePair<Vector3Int,SurfaceType> surface in occupiedCell.surfaces) {
+                if (surface.Value == SurfaceType.Closed) continue;
+                if (surface.Value == SurfaceType.Flat) Gizmos.color = Color.orange;
+                if (surface.Value == SurfaceType.Center) Gizmos.color = Color.purple;
+                Gizmos.DrawSphere(occupiedCell.pos + placePart.GetGridPosition() + (Vector3)surface.Key * 0.5f, 0.15f);
+            }
         }
 
         Gizmos.color = Color.green;
         foreach (Part part in parts)
         {
-            foreach (Vector3Int occupiedCell in part.occupiedCells)
+            foreach (PartCell occupiedCell in part.occupiedCells)
             {
-                Gizmos.DrawWireCube(occupiedCell + part.GetGridPosition(), Vector3.one);
+                Gizmos.DrawWireCube(occupiedCell.pos + part.GetGridPosition(), Vector3.one);
             }
         }
 
