@@ -7,12 +7,12 @@ public class PartCell
     public Vector3Int pos;
     [SerializeField] public Dictionary<Vector3Int, SurfaceType> surfaces = new Dictionary<Vector3Int, SurfaceType>
         {
-            { Vector3Int.left, SurfaceType.Closed },
-            { Vector3Int.right, SurfaceType.Closed },
-            { Vector3Int.up, SurfaceType.Closed },
-            { Vector3Int.down, SurfaceType.Closed },
-            { Vector3Int.forward, SurfaceType.Closed },
-            { Vector3Int.back, SurfaceType.Closed }
+            { Vector3Int.left, SurfaceType.All },
+            { Vector3Int.right, SurfaceType.All },
+            { Vector3Int.up, SurfaceType.All },
+            { Vector3Int.down, SurfaceType.All },
+            { Vector3Int.forward, SurfaceType.All },
+            { Vector3Int.back, SurfaceType.All }
         };
 
     private Dictionary<Vector3Int, SurfaceType> originalSurfaces;

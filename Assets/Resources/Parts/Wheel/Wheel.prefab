@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8587141194866292015}
   - component: {fileID: 2764776735722318231}
   - component: {fileID: 4991356165872343030}
+  - component: {fileID: -6370348544852660457}
   m_Layer: 0
   m_Name: Wheel
   m_TagString: Untagged
@@ -28,7 +29,7 @@ Transform:
   m_GameObject: {fileID: 587388226567984285}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 7.6089163, y: 0.124999985, z: -3.1330283}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4261,3 +4262,32 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 587388226567984285}
   m_Mesh: {fileID: 0}
+--- !u!114 &-6370348544852660457
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 587388226567984285}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2ccc74cf4168644581a917f0b8f25b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Part
+  occupiedCells:
+  - pos: {x: 0, y: 0, z: 0}
+    surfaces:
+    - key: {x: -1, y: 0, z: 0}
+      value: 0
+    - key: {x: 1, y: 0, z: 0}
+      value: 0
+    - key: {x: 0, y: 1, z: 0}
+      value: 2
+    - key: {x: 0, y: -1, z: 0}
+      value: 2
+    - key: {x: 0, y: 0, z: 1}
+      value: 0
+    - key: {x: 0, y: 0, z: -1}
+      value: 0
+  originalMaterials: []
+  shapeVariants: []

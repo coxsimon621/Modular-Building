@@ -16,6 +16,7 @@ public class GameManager : MonoBehaviour
     public TMP_Dropdown partSelector;
     List<Part> partsCatalogue = new List<Part>();
     List<IncompatabilityPoint> incompatabilityPoints = new List<IncompatabilityPoint>();
+    public List<string> partFolderNames = new List<string>();
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -23,7 +24,6 @@ public class GameManager : MonoBehaviour
         startingPart.Init();
         startingPart.SetGridPosition(Vector3Int.zero);
         parts.Add(startingPart);
-        startingPart.gm = this;
         startingPart.SetPlaced(true);
 
         ReadParts();
@@ -33,8 +33,13 @@ public class GameManager : MonoBehaviour
     }
 
     void ReadParts() {
-        Part[] files = Resources.LoadAll<Part>("Parts");
-        foreach (Part file in files) partsCatalogue.Add((Part)file);
+        foreach(string folderName in partFolderNames) {
+            GameObject[] files = Resources.LoadAll<GameObject>("Parts/" + folderName);
+            partsCatalogue.Add(files[0].GetComponent<Part>());
+            for(int i = 1; i < files.Length; i++) {
+                partsCatalogue[partsCatalogue.Count-1].shapeVariants.Add(files[i]);
+            }
+        }
     }
 
     void InitPartSelector()
@@ -89,7 +94,6 @@ public class GameManager : MonoBehaviour
         placePart = GameObject.Instantiate(partsCatalogue[partIndex]).GetComponent<Part>();
         placePart.Init();
         placePart.SetGridPosition(Vector3Int.zero);
-        placePart.gm = this;
         placePart.SetPlaced(false);
     }
 

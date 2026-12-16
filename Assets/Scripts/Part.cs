@@ -11,14 +11,17 @@ public class Part : MonoBehaviour
     List<PartCell> originalCells;
     Quaternion currentRotation = Quaternion.identity;
     private bool placed = false;
-    public GameManager gm;
     public List<Material> originalMaterials = new List<Material>();
 
     public Vector3Int GetGridPosition() { return gridPos; }
     public bool GetPlaced() { return placed; }
 
+    GameObject originalShapeVariant;
+    public List<GameObject> shapeVariants = new List<GameObject>();
+
     public void Init()
     {
+        originalShapeVariant = gameObject;
         originalCells = new List<PartCell>();
         foreach (PartCell cell in occupiedCells)
         {
