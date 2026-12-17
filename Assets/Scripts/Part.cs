@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum SurfaceType {Closed, Flat, Center, Line, All};
-
 public class Part : MonoBehaviour
 {
     private Vector3Int gridPos;
@@ -18,6 +16,7 @@ public class Part : MonoBehaviour
 
     GameObject originalShapeVariant;
     public List<GameObject> shapeVariants = new List<GameObject>();
+    public List<Surface> connections = new List<Surface>();
 
     public void Init()
     {
@@ -26,11 +25,12 @@ public class Part : MonoBehaviour
         foreach (PartCell cell in occupiedCells)
         {
             originalCells.Add(new PartCell(cell.pos)); //these MUST be copies
+            cell.Init(this);
         }
         foreach (MeshRenderer childRenderer in GetComponentsInChildren<MeshRenderer>()) originalMaterials.Add(childRenderer.material);
     }
 
-    public void SetPlaced(bool newPlaced)
+    public void SetPlaced(bool newPlaced, List<Surface> newConnections)
     {
         placed = newPlaced;
         if(placed)
@@ -41,6 +41,21 @@ public class Part : MonoBehaviour
         {
             ToggleCollisions(false);
         }
+        connections = newConnections;
+        UpdateConnections();
+    }
+
+    void UpdateConnections() {
+        foreach(Surface surface in connections) {
+            surface.connectedSurface.connectedSurface = surface;
+            if(!surface.connectedSurface.part.connections.Contains(surface)) surface.connectedSurface.part.connections.Add(surface);
+            surface.connectedSurface.part.UpdateShape();
+        }
+        UpdateShape();
+    }
+
+    public void UpdateShape() {
+
     }
 
     void ToggleCollisions(bool on)
@@ -100,6 +115,8 @@ public class Part : MonoBehaviour
                         return true;
                     case SurfaceType.Center:
                         return false;
+                    case SurfaceType.Line:
+                        return true;
                 }
                 break;
             case SurfaceType.Center:
@@ -108,8 +125,21 @@ public class Part : MonoBehaviour
                         return false;
                     case SurfaceType.Center:
                         return true;
+                    case SurfaceType.Line:
+                        return false;
                 }
                 break;
+            case SurfaceType.Line:
+                switch(surfaceB) {
+                    case SurfaceType.Flat:
+                        return true;
+                    case SurfaceType.Center:
+                        return false;
+                    case SurfaceType.Line:
+                        return true;
+                }
+                break;
+            
         }
         return true;
     }

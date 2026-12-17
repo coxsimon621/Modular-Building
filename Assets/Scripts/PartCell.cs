@@ -5,26 +5,34 @@ using UnityEngine;
 public class PartCell
 {
     public Vector3Int pos;
-    [SerializeField] public Dictionary<Vector3Int, SurfaceType> surfaces = new Dictionary<Vector3Int, SurfaceType>
+    [System.NonSerialized] public Part part;
+    [SerializeField] public Dictionary<Vector3Int, Surface> surfaces = new Dictionary<Vector3Int, Surface>
         {
-            { Vector3Int.left, SurfaceType.All },
-            { Vector3Int.right, SurfaceType.All },
-            { Vector3Int.up, SurfaceType.All },
-            { Vector3Int.down, SurfaceType.All },
-            { Vector3Int.forward, SurfaceType.All },
-            { Vector3Int.back, SurfaceType.All }
+            { Vector3Int.left, new Surface(SurfaceType.All) },
+            { Vector3Int.right, new Surface(SurfaceType.All) },
+            { Vector3Int.up, new Surface(SurfaceType.All) },
+            { Vector3Int.down, new Surface(SurfaceType.All) },
+            { Vector3Int.forward, new Surface(SurfaceType.All) },
+            { Vector3Int.back, new Surface(SurfaceType.All) }
         };
 
-    private Dictionary<Vector3Int, SurfaceType> originalSurfaces;
+    private Dictionary<Vector3Int, Surface> originalSurfaces;
 
     public PartCell(Vector3Int pos)
     {
         this.pos = pos;
     }
 
+    public void Init(Part part) {
+        this.part = part;
+        foreach(KeyValuePair<Vector3Int, Surface> pair in surfaces) {
+            pair.Value.part = part;
+        }
+    }
+
     public void RotateSurfaces(Quaternion currentRotation)
     {
-        if(originalSurfaces == null) originalSurfaces = new Dictionary<Vector3Int, SurfaceType>(surfaces);
+        if(originalSurfaces == null) originalSurfaces = new Dictionary<Vector3Int, Surface>(surfaces);
         surfaces.Clear();
         foreach (var surface in originalSurfaces)
         {

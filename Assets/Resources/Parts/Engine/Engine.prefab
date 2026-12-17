@@ -50,31 +50,43 @@ MonoBehaviour:
   - pos: {x: 0, y: 0, z: 0}
     surfaces:
     - key: {x: -1, y: 0, z: 0}
-      value: 2
+      value:
+        type: 2
     - key: {x: 1, y: 0, z: 0}
-      value: 0
+      value:
+        type: 0
     - key: {x: 0, y: 1, z: 0}
-      value: 1
+      value:
+        type: 1
     - key: {x: 0, y: -1, z: 0}
-      value: 1
+      value:
+        type: 1
     - key: {x: 0, y: 0, z: 1}
-      value: 1
+      value:
+        type: 1
     - key: {x: 0, y: 0, z: -1}
-      value: 1
+      value:
+        type: 1
   - pos: {x: 1, y: 0, z: 0}
     surfaces:
     - key: {x: -1, y: 0, z: 0}
-      value: 0
+      value:
+        type: 0
     - key: {x: 1, y: 0, z: 0}
-      value: 2
+      value:
+        type: 2
     - key: {x: 0, y: 1, z: 0}
-      value: 1
+      value:
+        type: 1
     - key: {x: 0, y: -1, z: 0}
-      value: 1
+      value:
+        type: 1
     - key: {x: 0, y: 0, z: 1}
-      value: 1
+      value:
+        type: 1
     - key: {x: 0, y: 0, z: -1}
-      value: 1
+      value:
+        type: 1
   originalMaterials: []
   shapeVariants: []
 --- !u!65 &6707504817963455144
@@ -111,7 +123,6 @@ GameObject:
   - component: {fileID: 8577794899969537799}
   - component: {fileID: 410594602794070745}
   - component: {fileID: 147879323341782911}
-  - component: {fileID: 779000547073037439}
   m_Layer: 0
   m_Name: Engine
   m_TagString: Untagged
@@ -433,46 +444,3 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8727019052690885307}
   m_Mesh: {fileID: 0}
---- !u!114 &779000547073037439
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8727019052690885307}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b2ccc74cf4168644581a917f0b8f25b8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Part
-  occupiedCells:
-  - pos: {x: 0, y: 0, z: 0}
-    surfaces:
-    - key: {x: -1, y: 0, z: 0}
-      value: 3
-    - key: {x: 1, y: 0, z: 0}
-      value: 0
-    - key: {x: 0, y: 1, z: 0}
-      value: 3
-    - key: {x: 0, y: -1, z: 0}
-      value: 3
-    - key: {x: 0, y: 0, z: 1}
-      value: 3
-    - key: {x: 0, y: 0, z: -1}
-      value: 3
-  - pos: {x: 1, y: 0, z: 0}
-    surfaces:
-    - key: {x: -1, y: 0, z: 0}
-      value: 0
-    - key: {x: 1, y: 0, z: 0}
-      value: 3
-    - key: {x: 0, y: 1, z: 0}
-      value: 3
-    - key: {x: 0, y: -1, z: 0}
-      value: 3
-    - key: {x: 0, y: 0, z: 1}
-      value: 3
-    - key: {x: 0, y: 0, z: -1}
-      value: 3
-  originalMaterials: []
-  shapeVariants: []
