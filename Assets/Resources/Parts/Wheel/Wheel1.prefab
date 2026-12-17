@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 3457007272651442307}
   - component: {fileID: 8673849522738674086}
   - component: {fileID: 4004233383299195818}
+  - component: {fileID: 8253795317420497497}
   m_Layer: 0
   m_Name: Wheel1
   m_TagString: Untagged
@@ -4262,6 +4263,29 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1410619019007641286}
   m_Mesh: {fileID: 0}
+--- !u!136 &8253795317420497497
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1410619019007641286}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.5
+  m_Height: 0.25
+  m_Direction: 1
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &7034149571725338237
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -670,6 +670,12 @@ MonoBehaviour:
   - {fileID: 3028278133470433616, guid: 7134285b3d72a134f8128f40d9e5ff7d, type: 3}
   - {fileID: 305059535695691112, guid: 46a1a67e7051f05468e084fe82125007, type: 3}
   - {fileID: 6782816474725477276, guid: d58a28a72be1eaa478464b1e48acdade, type: 3}
+  connections: []
+  shapeCombinations:
+  - connections:
+    - key: {x: 0, y: 1, z: 0}
+      value: 02000000i
+    result: {fileID: 3028278133470433616, guid: 7134285b3d72a134f8128f40d9e5ff7d, type: 3}
 --- !u!1 &6081127881092885059
 GameObject:
   m_ObjectHideFlags: 0

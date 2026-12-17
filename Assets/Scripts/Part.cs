@@ -17,6 +17,7 @@ public class Part : MonoBehaviour
     GameObject originalShapeVariant;
     public List<GameObject> shapeVariants = new List<GameObject>();
     public List<Surface> connections = new List<Surface>();
+    public List<ShapeCombination> shapeCombinations = new List<ShapeCombination>();
 
     public void Init()
     {
@@ -55,7 +56,29 @@ public class Part : MonoBehaviour
     }
 
     public void UpdateShape() {
-
+        GameObject bestResult = null;
+        int bestScore = 0;
+        foreach(ShapeCombination combo in shapeCombinations) {
+            foreach(KeyValuePair<Vector3Int, List<SurfaceType>> pair in combo.connections) {
+                int curScore = 0;
+                foreach(Surface connection in connections) {
+                    if(connection.localPos == pair.Key && pair.Value.Contains(connection.type)) {
+                        curScore ++;
+                        Debug.Log(pair.Key);
+                    }
+                }
+                if(curScore > bestScore) {
+                    bestResult = combo.result;
+                    bestScore = curScore;
+                }
+            }
+        }
+        if(bestScore == 0) return;
+        //Destroy(gameObject);
+        GameObject newGO = Instantiate(bestResult);
+        newGO.transform.position = transform.position;
+        newGO.transform.localScale = transform.localScale;
+        newGO.transform.rotation = transform.rotation;
     }
 
     void ToggleCollisions(bool on)
@@ -80,6 +103,15 @@ public class Part : MonoBehaviour
         }
     }
     
+    public static Vector3Int RotateVector3Int(Vector3Int subject, Quaternion rotate) {
+        Vector3 rotatedPosition = rotate * (Vector3)subject;
+        Vector3Int newVec = new Vector3Int(
+            Mathf.RoundToInt(rotatedPosition.x),
+            Mathf.RoundToInt(rotatedPosition.y),
+            Mathf.RoundToInt(rotatedPosition.z)
+        );
+        return newVec;
+    }
 
     public void SetGridPosition(Vector3Int newPos)
     {
@@ -94,12 +126,7 @@ public class Part : MonoBehaviour
         transform.localRotation = currentRotation;
         for (int i = 0; i < originalCells.Count; i++)
         {
-            Vector3 rotatedPosition = currentRotation * (Vector3)originalCells[i].pos;
-            occupiedCells[i].pos = new Vector3Int(
-                Mathf.RoundToInt(rotatedPosition.x),
-                Mathf.RoundToInt(rotatedPosition.y),
-                Mathf.RoundToInt(rotatedPosition.z)
-            );
+            occupiedCells[i].pos = RotateVector3Int(originalCells[i].pos,currentRotation);
             occupiedCells[i].RotateSurfaces(currentRotation);
         }
     }

@@ -26,7 +26,7 @@ public class PartCell
     public void Init(Part part) {
         this.part = part;
         foreach(KeyValuePair<Vector3Int, Surface> pair in surfaces) {
-            pair.Value.part = part;
+            pair.Value.Init(part,pos + pair.Key);
         }
     }
 
