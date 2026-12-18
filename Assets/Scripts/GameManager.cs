@@ -207,6 +207,11 @@ public class GameManager : MonoBehaviour
         {
             Part collidedPart = hit.transform.gameObject.GetComponentInParent<Part>();
             if (collidedPart == null) return;
+            foreach(Surface surface in collidedPart.connections) {
+                surface.connectedSurface.connectedSurface = null;
+                surface.connectedSurface.part.connections.Remove(surface.connectedSurface);
+                surface.connectedSurface.part.UpdateShape();
+            }
             parts.Remove(collidedPart);
             Destroy(collidedPart.gameObject);
         }
