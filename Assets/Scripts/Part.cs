@@ -49,7 +49,7 @@ public class Part : MonoBehaviour
     void UpdateConnections() {
         foreach(Surface surface in connections) {
             surface.connectedSurface.connectedSurface = surface;
-            if(!surface.connectedSurface.part.connections.Contains(surface)) surface.connectedSurface.part.connections.Add(surface);
+            if(!surface.connectedSurface.part.connections.Contains(surface)) surface.connectedSurface.part.connections.Add(surface.connectedSurface);
             surface.connectedSurface.part.UpdateShape();
         }
         UpdateShape();
@@ -62,9 +62,8 @@ public class Part : MonoBehaviour
             foreach(KeyValuePair<Vector3Int, List<SurfaceType>> pair in combo.connections) {
                 int curScore = 0;
                 foreach(Surface connection in connections) {
-                    if(connection.localPos == pair.Key && pair.Value.Contains(connection.type)) {
+                    if(connection.localPos == pair.Key && pair.Value.Contains(connection.connectedSurface.type)) {
                         curScore ++;
-                        Debug.Log(pair.Key);
                     }
                 }
                 if(curScore > bestScore) {
