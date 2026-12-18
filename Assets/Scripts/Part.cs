@@ -59,25 +59,28 @@ public class Part : MonoBehaviour
         GameObject bestResult = null;
         int bestScore = 0;
         foreach(ShapeCombination combo in shapeCombinations) {
-            foreach(KeyValuePair<Vector3Int, List<SurfaceType>> pair in combo.connections) {
-                int curScore = 0;
+            int curScore = 0;
+            foreach(KeyValuePair<Vector3Int, SurfaceType> pair in combo.connections) {
                 foreach(Surface connection in connections) {
-                    if(connection.localPos == pair.Key && pair.Value.Contains(connection.connectedSurface.type)) {
+                    if(connection.localPos == pair.Key && CanSurfacesConnect(pair.Value, connection.connectedSurface.type)) {
                         curScore ++;
                     }
                 }
-                if(curScore > bestScore) {
-                    bestResult = combo.result;
-                    bestScore = curScore;
-                }
+            }
+            if(curScore > bestScore) {
+                bestResult = combo.result;
+                bestScore = curScore;
             }
         }
         if(bestScore == 0) return;
-        //Destroy(gameObject);
-        GameObject newGO = Instantiate(bestResult);
-        newGO.transform.position = transform.position;
-        newGO.transform.localScale = transform.localScale;
-        newGO.transform.rotation = transform.rotation;
+        Transform childPartTransform = transform.Find("ChildPart");
+        if (childPartTransform != null) Destroy(childPartTransform.gameObject);
+        GameObject childPart = Instantiate(bestResult);
+        childPart.transform.SetParent(transform);
+        childPart.name = "ChildPart";
+        childPart.transform.localPosition = Vector3.zero;
+        childPart.transform.localRotation = Quaternion.identity;
+        Destroy(childPart.GetComponent<Part>());
     }
 
     void ToggleCollisions(bool on)
