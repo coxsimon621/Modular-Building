@@ -276,6 +276,5 @@ public class GameManager : MonoBehaviour
 
         Gizmos.color = Color.red;
         Gizmos.DrawWireCube(nearestCenter, Vector3.one);
-        
     }
 }
