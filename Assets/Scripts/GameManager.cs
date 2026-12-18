@@ -8,7 +8,6 @@ public class GameManager : MonoBehaviour
     public Camera cam;
     public GameObject startingPartPref;
     Part placePart;
-    Vector3 hitpt = Vector3.zero;
     Vector3 nearestCenter = Vector3.zero;
     List<Part> parts = new List<Part>();
     public Material holographBlue;
@@ -34,11 +33,8 @@ public class GameManager : MonoBehaviour
 
     void ReadParts() {
         foreach(string folderName in partFolderNames) {
-            GameObject[] files = Resources.LoadAll<GameObject>("Parts/" + folderName);
+            GameObject[] files = Resources.LoadAll<GameObject>("Parts/" + folderName + "/Main");
             partsCatalogue.Add(files[0].GetComponent<Part>());
-            for(int i = 1; i < files.Length; i++) {
-                partsCatalogue[partsCatalogue.Count-1].shapeVariants.Add(files[i]);
-            }
         }
     }
 
@@ -164,7 +160,6 @@ public class GameManager : MonoBehaviour
                 placePart.SetGridPosition(nearestGridCenter + centerToHitSimplified);
                 nearestCenter = nearestGridCenter;
             }
-            hitpt = hit.point;
         }
     }
 
@@ -280,7 +275,6 @@ public class GameManager : MonoBehaviour
         }
 
         Gizmos.color = Color.red;
-        Gizmos.DrawLine(hitpt, nearestCenter);
         Gizmos.DrawWireCube(nearestCenter, Vector3.one);
         
     }

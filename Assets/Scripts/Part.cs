@@ -9,19 +9,17 @@ public class Part : MonoBehaviour
     List<PartCell> originalCells;
     Quaternion currentRotation = Quaternion.identity;
     private bool placed = false;
-    public List<Material> originalMaterials = new List<Material>();
+    [System.NonSerialized] public List<Material> originalMaterials = new List<Material>();
 
     public Vector3Int GetGridPosition() { return gridPos; }
     public bool GetPlaced() { return placed; }
 
-    GameObject originalShapeVariant;
-    public List<GameObject> shapeVariants = new List<GameObject>();
+    public GameObject revertShape;
     public List<Surface> connections = new List<Surface>();
     public List<ShapeCombination> shapeCombinations = new List<ShapeCombination>();
 
     public void Init()
     {
-        originalShapeVariant = gameObject;
         originalCells = new List<PartCell>();
         foreach (PartCell cell in occupiedCells)
         {
@@ -56,15 +54,22 @@ public class Part : MonoBehaviour
     }
 
     public void UpdateShape() {
+        if(!placed) return;
         GameObject bestResult = null;
         int bestScore = 0;
         foreach(ShapeCombination combo in shapeCombinations) {
             int curScore = 0;
             foreach(KeyValuePair<Vector3Int, SurfaceType> pair in combo.connections) {
+                bool surfaceFound = false;
                 foreach(Surface connection in connections) {
                     if(connection.localPos == pair.Key && CanSurfacesConnect(pair.Value, connection.connectedSurface.type)) {
                         curScore ++;
+                        surfaceFound = true;
                     }
+                }
+                if(!surfaceFound) {
+                    curScore = int.MinValue;
+                    continue;
                 }
             }
             if(curScore > bestScore) {
@@ -72,9 +77,10 @@ public class Part : MonoBehaviour
                 bestScore = curScore;
             }
         }
-        if(bestScore == 0) return;
-        Transform childPartTransform = transform.Find("ChildPart");
-        if (childPartTransform != null) Destroy(childPartTransform.gameObject);
+        if(bestScore == 0) {
+            bestResult = revertShape;
+        }
+        foreach (Transform child in transform) Destroy(child.gameObject);
         GameObject childPart = Instantiate(bestResult);
         childPart.transform.SetParent(transform);
         childPart.name = "ChildPart";

@@ -994,6 +994,7 @@ MonoBehaviour:
   - Engine
   - Glass Pane
   - Wheel
+  - Axle
 --- !u!4 &546464638
 Transform:
   m_ObjectHideFlags: 0
