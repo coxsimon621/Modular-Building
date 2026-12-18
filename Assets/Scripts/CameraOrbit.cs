@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/*
+* Rotates the camera around the origin when the middle mouse button is held down based on the mouse position.
+* Moves the camera towards and away from the origin based on the scroll wheel position.
+*/ 
 public class CameraOrbit : MonoBehaviour
 {
     public Vector3 center;

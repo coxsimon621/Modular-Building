@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/*
+* Represents a 1x1x1 segment of a part. This occupies exactly one cell in the grid.
+* Contains 6 surfaces (1 for each face).
+*/
 [System.Serializable]
 public class PartCell
 {
@@ -30,6 +34,8 @@ public class PartCell
         }
     }
 
+    //Update positions of surfaces when the parent part rotates. Rotations must be strictly around one axis and
+    //must be only in increments of 90 degrees
     public void RotateSurfaces(Quaternion currentRotation)
     {
         if(originalSurfaces == null) originalSurfaces = new Dictionary<Vector3Int, Surface>(surfaces);

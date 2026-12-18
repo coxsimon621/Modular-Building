@@ -3,6 +3,10 @@ using UnityEditor;
 using UnityEngine;
 using TMPro;
 
+/*
+* This is the entry point for the rest of the program. GameManager handles manipulation of parts,
+* keeps track of the total list of parts, and adds incompatabilityPoints when parts do not connect properly.
+*/
 public class GameManager : MonoBehaviour
 {
     public Camera cam;
@@ -16,21 +20,28 @@ public class GameManager : MonoBehaviour
     List<Part> partsCatalogue = new List<Part>();
     List<IncompatabilityPoint> incompatabilityPoints = new List<IncompatabilityPoint>();
     public List<string> partFolderNames = new List<string>();
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    
+    /**
+    * Place first part and populate part selector with parts from project folder.
+    **/
     void Start()
     {
+        InitStartingPart();
+        ReadParts();
+        InitPartSelector();
+        NewPlacePart(partSelector.value);
+    }
+
+    //Add first part to scene based on startingPartPref
+    void InitStartingPart() {
         Part startingPart = GameObject.Instantiate(startingPartPref).GetComponent<Part>();
         startingPart.Init();
         startingPart.SetGridPosition(Vector3Int.zero);
         parts.Add(startingPart);
         startingPart.SetPlaced(true,new List<Surface>());
-
-        ReadParts();
-        InitPartSelector();
-
-        NewPlacePart(partSelector.value);
     }
 
+    // Read parts from Parts folder into partsCatalogue (to be shown in the dropdown menu)
     void ReadParts() {
         foreach(string folderName in partFolderNames) {
             GameObject[] files = Resources.LoadAll<GameObject>("Parts/" + folderName + "/Main");
@@ -38,6 +49,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Populate dropdown with all part selections
     void InitPartSelector()
     {
         foreach(Part p in partsCatalogue) {
@@ -48,7 +60,7 @@ public class GameManager : MonoBehaviour
         partSelector.RefreshShownValue();
     }
 
-    // Update is called once per frame
+    // Move, rotate, place, or remove part based on user input. Write any necessary errors to incompatabilityPoints.
     void Update()
     {
         incompatabilityPoints.Clear();
@@ -60,12 +72,14 @@ public class GameManager : MonoBehaviour
         CheckStructureConnection();
     }
 
+    //Add incompatability points to any part that is not properly connected
     void CheckStructureConnection() {
         foreach(Part part in parts) {
             ValidPartLocation(part); //don't do anything with result, incompatability points will be added
         }
     }
 
+    // Set the material of the current part to be placed based on whether it is in a valid placement location or not
     void SetPlacePartHolograph()
     {
         if (placePart.GetPlaced()) return;
@@ -73,6 +87,7 @@ public class GameManager : MonoBehaviour
         else placePart.SetHolograph(holographRed);
     }
 
+    // Add the current part to the list of all parts and create a new part to be moved/placed
     void FinalizePlacement()
     {
         placePart.SetPlaced(true,MatchingSurfaces(placePart));
@@ -80,6 +95,7 @@ public class GameManager : MonoBehaviour
         NewPlacePart(partSelector.value);
     }
 
+    // Remove previous placePart, if it exists, and create a new one at 0,0,0
     void NewPlacePart(int partIndex)
     {
         if (placePart != null && !placePart.GetPlaced()) 
@@ -93,11 +109,14 @@ public class GameManager : MonoBehaviour
         placePart.SetPlaced(false, new List<Surface>());
     }
 
+    // Returns true if the part does not overlap any other parts and it has a valid 
+    // connection with at least 1 other surface
     bool ValidPartLocation(Part exclude)
     {
         return !PartOverlapsOthers(exclude) && MatchingSurfaces(exclude).Count > 0;
     }
 
+    // Returns a list of all surfaces that can connect to a surface of an adjacent part
     List<Surface> MatchingSurfaces(Part exclude) {
         List<Surface> connectionAccumulator = new List<Surface>();
         foreach(PartCell selectedCell in exclude.occupiedCells)
@@ -126,6 +145,7 @@ public class GameManager : MonoBehaviour
         return connectionAccumulator;
     }
 
+    // Returns true if at least one of this part's cells is in the same position as a cell of another part
     bool PartOverlapsOthers(Part exclude) {
         foreach(PartCell placeCell in exclude.occupiedCells)
         {
@@ -144,6 +164,8 @@ public class GameManager : MonoBehaviour
         return false;
     }
 
+    // Casts a ray from the camera to the mouse. If it collides with a part, move the placePart to
+    // the position away the collided surface, rounded to the nearest grid cell.
     void MovePlacePart()
     {
         Ray ray = cam.ScreenPointToRay(Input.mousePosition);
@@ -163,6 +185,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Rotate placePart about z axis if Q is pressed, about x axis if E is pressed
     void ListenForRotate()
     {
         if (Input.GetKeyDown(KeyCode.Q))
@@ -176,6 +199,7 @@ public class GameManager : MonoBehaviour
         
     }
 
+    // Places part when left mouse button pressed, if part is in a location possible to be placed in
     void ListenForPlace() {
         if(!UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) {
             if (Input.GetMouseButtonDown(0) && ValidPartLocation(placePart))
@@ -185,6 +209,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Remove the part that is selected by the cursor if right mouse button pressed
     void ListenForRemove() {
         if(!UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) {
             if (Input.GetMouseButtonDown(1))
@@ -194,6 +219,9 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Cast a ray from the camera to the cursor. Remove the part intersected by the ray,
+    // and disconnect all surfaces from adjacent parts. Update the shapes of all
+    // adjacent parts.
     void RemoveSelectedPart() {
         if(parts.Count <= 1) return;
         Ray ray = cam.ScreenPointToRay(Input.mousePosition);
@@ -212,6 +240,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    // Round 3d position to the nearest grid cell in all cells inside of part p
     public static Vector3Int NearestGridCenter(Vector3 inPos, Part p)
     {
         Vector3Int closest = p.GetGridPosition();
@@ -229,6 +258,7 @@ public class GameManager : MonoBehaviour
         return closest;
     }
 
+    // Turn a vector into a unit Vector3Int based on it's most significant element
     public static Vector3Int SimplifyDirection(Vector3 dir)
     {
         if(Mathf.Abs(dir.x) > Mathf.Abs(dir.y) && Mathf.Abs(dir.x) > Mathf.Abs(dir.z))

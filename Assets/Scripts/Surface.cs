@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 public enum SurfaceType {Closed, Flat, Center, Line, All};
 
+/*
+* Represents one face of a partcell, and it's ability to connect to others.
+*/
 [System.Serializable]
 public class Surface
 {
