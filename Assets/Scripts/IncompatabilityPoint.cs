@@ -15,9 +15,9 @@ public class IncompatabilityPoint
 
     public Part source;
 
-    public Vector3 otherPosition = null;
-    public SurfaceType surfaceA = null;
-    public SurfaceType surfaceB = null;
+    public Vector3? otherPosition = null;
+    public SurfaceType? surfaceA = null;
+    public SurfaceType? surfaceB = null;
 
     // Old slop kept for compatibility
     public IncompatabilityPoint(Vector3 position, string description)
