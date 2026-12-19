@@ -2,6 +2,10 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using TMPro;
+using UnityEngine.UI;
+// Aliases so that stray IDE-added usings (System.Net.Mime, System.Diagnostics...) can't cause ambiguity
+using Image = UnityEngine.UI.Image;
+using Debug = UnityEngine.Debug;
 
 /*
 * This is the entry point for the rest of the program. GameManager handles manipulation of parts,
@@ -14,6 +18,7 @@ public class GameManager : MonoBehaviour
     Part placePart;
     Vector3 nearestCenter = Vector3.zero;
     List<Part> parts = new List<Part>();
+    [Tooltip("Optional. The old dropdown. If assigned, its Canvas is used for the new UI and the dropdown is hidden.")]
     public TMP_Dropdown partSelector;
     List<Part> partsCatalogue = new List<Part>();
     List<IncompatabilityPoint> incompatabilityPoints = new List<IncompatabilityPoint>();
@@ -24,6 +29,19 @@ public class GameManager : MonoBehaviour
     public TMP_Text tooltipLabel;
     public Vector2 tooltipOffset = new Vector2(16, -16);
     bool placePartValid = true;
+
+    // Press F2 to toggle the debug gizmos drawn in OnDrawGizmos
+    public bool showGizmos = true;
+
+    // Part selector: scrollable cards with live model previews, built at runtime in the top right
+    Canvas uiCanvas;
+    int selectedPartIndex = 0;
+    List<Image> cardBackgrounds = new List<Image>();
+    List<Outline> cardOutlines = new List<Outline>();
+    List<RawImage> cardPreviews = new List<RawImage>();
+    List<RenderTexture> previewTextures = new List<RenderTexture>();
+    static readonly Color CardNormal = new Color(0.13f, 0.13f, 0.16f, 0.9f);
+    static readonly Color CardSelected = new Color(0.2f, 0.3f, 0.5f, 0.95f);
 
     // Appearance of the placement preview and of the part that right click would delete.
     // Both keep the model's own materials; tints are added as emission on top of them.
@@ -40,8 +58,10 @@ public class GameManager : MonoBehaviour
         "<color=#FFD54A><b>Right click</b></color>  Remove part under cursor\n" +
         "<color=#FFD54A><b>Q</b></color>  Rotate (Z axis)\n" +
         "<color=#FFD54A><b>E</b></color>  Rotate (X axis)\n" +
+        "<color=#FFD54A><b>Part list</b></color> (top right)  Click to choose, scroll to browse\n" +
         "<color=#FFD54A><b>Middle mouse + drag</b></color>  Orbit camera\n" +
-        "<color=#FFD54A><b>Scroll</b></color>  Zoom";
+        "<color=#FFD54A><b>Scroll</b></color>  Zoom\n" +
+        "<color=#FFD54A><b>F2</b></color>  Toggle debug gizmos";
 
     /**
     * Place first part and populate part selector with parts from project folder.
@@ -51,7 +71,7 @@ public class GameManager : MonoBehaviour
         InitStartingPart();
         ReadParts();
         InitPartSelector();
-        NewPlacePart(partSelector.value);
+        NewPlacePart(selectedPartIndex);
         InitTooltip();
         InitControlsHelp();
     }
@@ -59,13 +79,12 @@ public class GameManager : MonoBehaviour
     // Build a small always-visible panel in the top left listing the controls
     void InitControlsHelp()
     {
-        Canvas canvas = partSelector.GetComponentInParent<Canvas>();
+        Canvas canvas = GetUICanvas();
         if (canvas == null)
         {
-            Debug.LogWarning("GameManager: no Canvas found above partSelector, controls help not created.");
+            Debug.LogWarning("GameManager: no Canvas found, controls help not created.");
             return;
         }
-        canvas = canvas.rootCanvas;
         const float pad = 10f;
 
         GameObject panel = new GameObject("ControlsHelp", typeof(RectTransform), typeof(UnityEngine.UI.Image));
@@ -125,21 +144,244 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // Populate dropdown with all part selections
+    // The canvas all runtime-built UI is attached to: the old dropdown's canvas if assigned, otherwise any canvas in the scene
+    Canvas GetUICanvas()
+    {
+        if (uiCanvas != null) return uiCanvas;
+        Canvas c = partSelector != null ? partSelector.GetComponentInParent<Canvas>() : null;
+#if UNITY_2022_2_OR_NEWER
+        if (c == null) c = FindAnyObjectByType<Canvas>();
+#else
+        if (c == null) c = FindObjectOfType<Canvas>();
+#endif
+        if (c != null) uiCanvas = c.rootCanvas;
+        return uiCanvas;
+    }
+
+    // Build a scrollable list of cards (model preview + name) in the top right, then render the previews
     void InitPartSelector()
     {
-        foreach (Part p in partsCatalogue)
+        Canvas canvas = GetUICanvas();
+        if (partSelector != null) partSelector.gameObject.SetActive(false); // replaced by the card list
+        if (canvas == null || partsCatalogue.Count == 0)
         {
-            partSelector.options.Add(new TMP_Dropdown.OptionData(p.name));
+            Debug.LogWarning("GameManager: no Canvas or no parts found, part selector not created.");
+            return;
         }
-        partSelector.value = 0;
-        partSelector.onValueChanged.AddListener(NewPlacePart);
-        partSelector.RefreshShownValue();
+
+        const float panelWidth = 150f, headerHeight = 28f, margin = 10f, inset = 6f;
+        const float cardHeight = 144f, cardSpacing = 8f, contentPad = 4f, previewSize = 110f;
+        int count = partsCatalogue.Count;
+
+        // Tall enough for every card, but never taller than the screen
+        float contentHeight = count * cardHeight + (count - 1) * cardSpacing + contentPad * 2f;
+        float canvasHeight = Screen.height / canvas.scaleFactor;
+        float panelHeight = Mathf.Min(contentHeight + headerHeight + inset * 2f, canvasHeight - margin * 2f);
+
+        // Panel (also the ScrollRect, so scrolling anywhere over it works)
+        GameObject panel = new GameObject("PartSelector", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
+        panel.transform.SetParent(canvas.transform, false);
+        RectTransform panelRect = panel.GetComponent<RectTransform>();
+        panelRect.anchorMin = panelRect.anchorMax = new Vector2(1, 1);
+        panelRect.pivot = new Vector2(1, 1);
+        panelRect.anchoredPosition = new Vector2(-margin, -margin);
+        panelRect.sizeDelta = new Vector2(panelWidth, panelHeight);
+        panel.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+
+        // Header
+        GameObject header = new GameObject("Header", typeof(RectTransform));
+        header.transform.SetParent(panel.transform, false);
+        TextMeshProUGUI headerLabel = header.AddComponent<TextMeshProUGUI>();
+        headerLabel.text = "<b>Parts</b>";
+        headerLabel.fontSize = 18;
+        headerLabel.alignment = TextAlignmentOptions.Center;
+        headerLabel.color = Color.white;
+        headerLabel.raycastTarget = false;
+        RectTransform headerRect = header.GetComponent<RectTransform>();
+        headerRect.anchorMin = new Vector2(0, 1);
+        headerRect.anchorMax = new Vector2(1, 1);
+        headerRect.pivot = new Vector2(0.5f, 1);
+        headerRect.anchoredPosition = new Vector2(0, -inset);
+        headerRect.sizeDelta = new Vector2(0, headerHeight);
+
+        // Viewport (clips the cards) and content (the stack of cards)
+        GameObject viewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
+        viewport.transform.SetParent(panel.transform, false);
+        RectTransform viewportRect = viewport.GetComponent<RectTransform>();
+        viewportRect.anchorMin = Vector2.zero;
+        viewportRect.anchorMax = Vector2.one;
+        viewportRect.offsetMin = new Vector2(inset, inset);
+        viewportRect.offsetMax = new Vector2(-inset, -(headerHeight + inset));
+
+        GameObject content = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+        content.transform.SetParent(viewport.transform, false);
+        RectTransform contentRect = content.GetComponent<RectTransform>();
+        contentRect.anchorMin = new Vector2(0, 1);
+        contentRect.anchorMax = new Vector2(1, 1);
+        contentRect.pivot = new Vector2(0.5f, 1);
+        contentRect.anchoredPosition = Vector2.zero;
+        contentRect.sizeDelta = Vector2.zero;
+        VerticalLayoutGroup layout = content.GetComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset((int)contentPad, (int)contentPad, (int)contentPad, (int)contentPad);
+        layout.spacing = cardSpacing;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        content.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        ScrollRect scroll = panel.GetComponent<ScrollRect>();
+        scroll.viewport = viewportRect;
+        scroll.content = contentRect;
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 30f;
+
+        // One card per part
+        for (int i = 0; i < count; i++)
+        {
+            int index = i; // captured by the click handler
+            GameObject card = new GameObject("Card_" + partsCatalogue[i].name,
+                typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement), typeof(Outline));
+            card.transform.SetParent(content.transform, false);
+            card.GetComponent<LayoutElement>().preferredHeight = cardHeight;
+
+            Image bg = card.GetComponent<Image>();
+            Button button = card.GetComponent<Button>();
+            button.targetGraphic = bg;
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => SelectPart(index));
+
+            Outline outline = card.GetComponent<Outline>();
+            outline.effectColor = new Color(1f, 0.84f, 0.3f, 1f);
+            outline.effectDistance = new Vector2(2f, -2f);
+
+            GameObject previewObj = new GameObject("Preview", typeof(RectTransform), typeof(RawImage));
+            previewObj.transform.SetParent(card.transform, false);
+            RawImage preview = previewObj.GetComponent<RawImage>();
+            preview.color = new Color(0.2f, 0.2f, 0.24f, 1f); // placeholder until the preview is rendered
+            preview.raycastTarget = false;
+            RectTransform previewRect = previewObj.GetComponent<RectTransform>();
+            previewRect.anchorMin = previewRect.anchorMax = new Vector2(0.5f, 1f);
+            previewRect.pivot = new Vector2(0.5f, 1f);
+            previewRect.anchoredPosition = new Vector2(0, -6);
+            previewRect.sizeDelta = new Vector2(previewSize, previewSize);
+
+            GameObject labelObj = new GameObject("Name", typeof(RectTransform));
+            labelObj.transform.SetParent(card.transform, false);
+            TextMeshProUGUI label = labelObj.AddComponent<TextMeshProUGUI>();
+            label.text = partsCatalogue[i].name;
+            label.fontSize = 14;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 9;
+            label.fontSizeMax = 14;
+            label.alignment = TextAlignmentOptions.Center;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.color = Color.white;
+            label.raycastTarget = false;
+            RectTransform labelRect = labelObj.GetComponent<RectTransform>();
+            labelRect.anchorMin = new Vector2(0, 0);
+            labelRect.anchorMax = new Vector2(1, 0);
+            labelRect.pivot = new Vector2(0.5f, 0);
+            labelRect.anchoredPosition = new Vector2(0, 4);
+            labelRect.sizeDelta = new Vector2(-8, 22);
+
+            cardBackgrounds.Add(bg);
+            cardOutlines.Add(outline);
+            cardPreviews.Add(preview);
+        }
+
+        RefreshCardHighlight();
+        StartCoroutine(RenderPartPreviews());
+    }
+
+    // Choose which part is being placed (called when a card is clicked)
+    void SelectPart(int index)
+    {
+        if (index == selectedPartIndex) return;
+        selectedPartIndex = index;
+        RefreshCardHighlight();
+        NewPlacePart(index);
+    }
+
+    // Highlight the selected card
+    void RefreshCardHighlight()
+    {
+        for (int i = 0; i < cardBackgrounds.Count; i++)
+        {
+            bool selected = i == selectedPartIndex;
+            cardBackgrounds[i].color = selected ? CardSelected : CardNormal;
+            cardOutlines[i].enabled = selected;
+        }
+    }
+
+    // Render each part's model once into a RenderTexture, using a temporary camera that is parked far
+    // away from the scene. One part per frame; the card shows its preview as soon as it is ready.
+    System.Collections.IEnumerator RenderPartPreviews()
+    {
+        Vector3 previewOrigin = new Vector3(0f, 5000f, 0f);
+        GameObject camObj = new GameObject("PartPreviewCamera");
+        Camera previewCam = camObj.AddComponent<Camera>();
+        previewCam.enabled = false;
+        previewCam.clearFlags = CameraClearFlags.SolidColor;
+        previewCam.backgroundColor = new Color(0.16f, 0.17f, 0.2f, 1f);
+        previewCam.fieldOfView = 30f;
+        previewCam.nearClipPlane = 0.05f;
+        previewCam.farClipPlane = 200f;
+
+        for (int i = 0; i < partsCatalogue.Count; i++)
+        {
+            GameObject instance = Instantiate(partsCatalogue[i].gameObject, previewOrigin, Quaternion.identity);
+            foreach (Collider c in instance.GetComponentsInChildren<Collider>()) c.enabled = false;
+
+            // Back the camera off until the model's bounding sphere fits in view, looking from a corner
+            Bounds b = GetRenderBounds(instance);
+            float distance = b.extents.magnitude / Mathf.Sin(previewCam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.1f;
+            previewCam.transform.position = b.center + new Vector3(1f, 0.8f, -1f).normalized * distance;
+            previewCam.transform.LookAt(b.center);
+
+            RenderTexture rt = new RenderTexture(256, 256, 24, RenderTextureFormat.ARGB32);
+            rt.antiAliasing = 4;
+            previewTextures.Add(rt);
+            previewCam.targetTexture = rt;
+
+            previewCam.enabled = true;
+            yield return new WaitForEndOfFrame(); // the camera has now rendered this frame
+            previewCam.enabled = false;
+
+            instance.SetActive(false);
+            Destroy(instance);
+            cardPreviews[i].texture = rt;
+            cardPreviews[i].color = Color.white;
+        }
+        Destroy(camObj);
+    }
+
+    // World-space bounds of everything rendered by obj
+    static Bounds GetRenderBounds(GameObject obj)
+    {
+        Renderer[] renderers = obj.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return new Bounds(obj.transform.position, Vector3.one);
+        Bounds b = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+        return b;
+    }
+
+    void OnDestroy()
+    {
+        foreach (RenderTexture rt in previewTextures)
+        {
+            if (rt == null) continue;
+            rt.Release();
+            Destroy(rt);
+        }
     }
 
     // Move, rotate, place, or remove part based on user input. Write any necessary errors to incompatabilityPoints.
     void Update()
     {
+        if (Input.GetKeyDown(KeyCode.F2)) showGizmos = !showGizmos;
         incompatabilityPoints.Clear();
         MovePlacePart();
         ListenForRotate();
@@ -225,7 +467,7 @@ public class GameManager : MonoBehaviour
     {
         placePart.SetPlaced(true, MatchingSurfaces(placePart));
         parts.Add(placePart);
-        NewPlacePart(partSelector.value);
+        NewPlacePart(selectedPartIndex);
     }
 
     // Remove previous placePart, if it exists, and create a new one at 0,0,0
@@ -435,7 +677,7 @@ public class GameManager : MonoBehaviour
 
     private void OnDrawGizmos()
     {
-        if (placePart == null) return;
+        if (!showGizmos || placePart == null) return;
 
         foreach (PartCell occupiedCell in placePart.occupiedCells)
         {

@@ -3,7 +3,7 @@ using UnityEngine;
 /*
 * Rotates the camera around the origin when the middle mouse button is held down based on the mouse position.
 * Moves the camera towards and away from the origin based on the scroll wheel position.
-*/ 
+*/
 public class CameraOrbit : MonoBehaviour
 {
     public Vector3 center;
@@ -34,7 +34,11 @@ public class CameraOrbit : MonoBehaviour
             pitch -= Input.GetAxis("Mouse Y") * sensitivity;
             pitch = Mathf.Clamp(pitch, minVerticalAngle, maxVerticalAngle);
         }
-        distance = Mathf.Clamp(distance + Input.mouseScrollDelta.y, minDistance, maxDistance);
+        // Scrolling over UI (like the part list) should scroll that, not zoom the camera
+        bool pointerOverUI = UnityEngine.EventSystems.EventSystem.current != null
+            && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+        float scroll = pointerOverUI ? 0f : Input.mouseScrollDelta.y;
+        distance = Mathf.Clamp(distance + scroll, minDistance, maxDistance);
 
         Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
         Vector3 offset = rotation * new Vector3(0f, 0f, -distance);
