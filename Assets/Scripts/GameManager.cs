@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using TMPro;
-using System.Diagnostics;
 
 /*
 * This is the entry point for the rest of the program. GameManager handles manipulation of parts,
@@ -15,8 +14,6 @@ public class GameManager : MonoBehaviour
     Part placePart;
     Vector3 nearestCenter = Vector3.zero;
     List<Part> parts = new List<Part>();
-    public Material holographBlue;
-    public Material holographRed;
     public TMP_Dropdown partSelector;
     List<Part> partsCatalogue = new List<Part>();
     List<IncompatabilityPoint> incompatabilityPoints = new List<IncompatabilityPoint>();
@@ -28,11 +25,12 @@ public class GameManager : MonoBehaviour
     public Vector2 tooltipOffset = new Vector2(16, -16);
     bool placePartValid = true;
 
-    // Highlight for the placed part under the cursor (the one right click would delete).
-    // Falls back to holographRed if left empty.
-    public Material deleteHighlight;
+    // Appearance of the placement preview and of the part that right click would delete.
+    // Both keep the model's own materials; tints are added as emission on top of them.
+    [Range(0f, 1f)] public float previewOpacity = 0.5f;
+    public Color invalidTint = new Color(0.9f, 0.1f, 0.1f); // added to the preview when placement is invalid
+    public Color deleteTint = new Color(0.4f, 0.4f, 0.4f);  // whitish glow on the part under the cursor
     Part hoveredPart;
-    Dictionary<MeshRenderer, Material[]> hoverOriginals = new Dictionary<MeshRenderer, Material[]>();
 
     // Controls help panel, built at runtime on the same canvas as the part selector.
     public Vector2 controlsHelpOffset = new Vector2(10, -10);
@@ -64,7 +62,7 @@ public class GameManager : MonoBehaviour
         Canvas canvas = partSelector.GetComponentInParent<Canvas>();
         if (canvas == null)
         {
-            UnityEngine.Debug.LogWarning("GameManager: no Canvas found above partSelector, controls help not created.");
+            Debug.LogWarning("GameManager: no Canvas found above partSelector, controls help not created.");
             return;
         }
         canvas = canvas.rootCanvas;
@@ -147,7 +145,7 @@ public class GameManager : MonoBehaviour
         ListenForRotate();
         ListenForPlace();
         ListenForRemove();
-        SetPlacePartHolograph();
+        UpdatePlacePartAppearance();
         UpdateTooltip();
         UpdateHoverHighlight();
         CheckStructureConnection();
@@ -178,25 +176,16 @@ public class GameManager : MonoBehaviour
         tooltip.position = (Vector2)Input.mousePosition + tooltipOffset;
     }
 
-    // Highlight the placed part under the cursor so it's clear what right click will delete
+    // Give the placed part under the cursor a white tint so it's clear what right click will delete
     void UpdateHoverHighlight()
     {
-        Material highlight = deleteHighlight != null ? deleteHighlight : holographRed;
-        if (highlight == null) return;
-
         Part target = GetHoveredPart();
-        if (target == null)
+        if (target != hoveredPart)
         {
-            if (hoverOriginals.Count > 0) ClearHoverHighlight();
-            hoveredPart = null;
-            return;
+            if (hoveredPart != null) hoveredPart.ClearMaterialOverride();
+            hoveredPart = target;
         }
-        // Also reapply if the part's child model was swapped out by UpdateShape
-        if (target != hoveredPart || !HoverIsCurrent())
-        {
-            ClearHoverHighlight();
-            ApplyHoverHighlight(target, highlight);
-        }
+        if (hoveredPart != null) hoveredPart.SetMaterialOverride(deleteTint, 1f);
     }
 
     // The placed part under the cursor that right click would remove, or null
@@ -214,39 +203,6 @@ public class GameManager : MonoBehaviour
         return null;
     }
 
-    // True if every renderer on the hovered part is already highlighted
-    bool HoverIsCurrent()
-    {
-        foreach (MeshRenderer r in hoveredPart.GetComponentsInChildren<MeshRenderer>())
-        {
-            if (!hoverOriginals.ContainsKey(r)) return false;
-        }
-        return true;
-    }
-
-    void ApplyHoverHighlight(Part target, Material highlight)
-    {
-        hoveredPart = target;
-        foreach (MeshRenderer r in target.GetComponentsInChildren<MeshRenderer>())
-        {
-            Material[] original = r.sharedMaterials;
-            hoverOriginals[r] = original;
-            Material[] swapped = new Material[original.Length];
-            for (int i = 0; i < swapped.Length; i++) swapped[i] = highlight;
-            r.sharedMaterials = swapped;
-        }
-    }
-
-    // Put the original materials back (skipping renderers that were destroyed)
-    void ClearHoverHighlight()
-    {
-        foreach (KeyValuePair<MeshRenderer, Material[]> pair in hoverOriginals)
-        {
-            if (pair.Key != null) pair.Key.sharedMaterials = pair.Value;
-        }
-        hoverOriginals.Clear();
-    }
-
     //Add incompatability points to any part that is not properly connected
     void CheckStructureConnection()
     {
@@ -256,12 +212,12 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // Set the material of the current part to be placed based on whether it is in a valid placement location or not
-    void SetPlacePartHolograph()
+    // Show the part being placed as a half-transparent copy of its normal model, tinted red if the location is invalid
+    void UpdatePlacePartAppearance()
     {
         if (placePart.GetPlaced()) return;
         placePartValid = ValidPartLocation(placePart);
-        placePart.SetHolograph(placePartValid ? holographBlue : holographRed);
+        placePart.SetMaterialOverride(placePartValid ? Color.black : invalidTint, previewOpacity);
     }
 
     // Add the current part to the list of all parts and create a new part to be moved/placed
