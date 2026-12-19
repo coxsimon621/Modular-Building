@@ -998,6 +998,8 @@ MonoBehaviour:
   tooltip: {fileID: 2095578370}
   tooltipLabel: {fileID: 1683028192}
   tooltipOffset: {x: 16, y: -16}
+  deleteHighlight: {fileID: 0}
+  controlsHelpOffset: {x: 10, y: -10}
 --- !u!4 &546464638
 Transform:
   m_ObjectHideFlags: 0
@@ -1789,8 +1791,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4285361663
-  m_fontColor: {r: 1, g: 0.42830187, b: 0.42830187, a: 1}
+    rgba: 4278190189
+  m_fontColor: {r: 0.4264151, g: 0, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

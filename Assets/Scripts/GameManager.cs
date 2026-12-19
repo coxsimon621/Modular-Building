@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using TMPro;
+using System.Diagnostics;
 
 /*
 * This is the entry point for the rest of the program. GameManager handles manipulation of parts,
@@ -27,6 +28,23 @@ public class GameManager : MonoBehaviour
     public Vector2 tooltipOffset = new Vector2(16, -16);
     bool placePartValid = true;
 
+    // Highlight for the placed part under the cursor (the one right click would delete).
+    // Falls back to holographRed if left empty.
+    public Material deleteHighlight;
+    Part hoveredPart;
+    Dictionary<MeshRenderer, Material[]> hoverOriginals = new Dictionary<MeshRenderer, Material[]>();
+
+    // Controls help panel, built at runtime on the same canvas as the part selector.
+    public Vector2 controlsHelpOffset = new Vector2(10, -10);
+    const string controlsText =
+        "<b>Controls</b>\n" +
+        "<color=#FFD54A><b>Left click</b></color>  Place part\n" +
+        "<color=#FFD54A><b>Right click</b></color>  Remove part under cursor\n" +
+        "<color=#FFD54A><b>Q</b></color>  Rotate (Z axis)\n" +
+        "<color=#FFD54A><b>E</b></color>  Rotate (X axis)\n" +
+        "<color=#FFD54A><b>Middle mouse + drag</b></color>  Orbit camera\n" +
+        "<color=#FFD54A><b>Scroll</b></color>  Zoom";
+
     /**
     * Place first part and populate part selector with parts from project folder.
     **/
@@ -37,6 +55,47 @@ public class GameManager : MonoBehaviour
         InitPartSelector();
         NewPlacePart(partSelector.value);
         InitTooltip();
+        InitControlsHelp();
+    }
+
+    // Build a small always-visible panel in the top left listing the controls
+    void InitControlsHelp()
+    {
+        Canvas canvas = partSelector.GetComponentInParent<Canvas>();
+        if (canvas == null)
+        {
+            UnityEngine.Debug.LogWarning("GameManager: no Canvas found above partSelector, controls help not created.");
+            return;
+        }
+        canvas = canvas.rootCanvas;
+        const float pad = 10f;
+
+        GameObject panel = new GameObject("ControlsHelp", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+        panel.transform.SetParent(canvas.transform, false);
+        UnityEngine.UI.Image bg = panel.GetComponent<UnityEngine.UI.Image>();
+        bg.color = new Color(0f, 0f, 0f, 0.55f);
+        bg.raycastTarget = false;
+
+        GameObject textObj = new GameObject("Text", typeof(RectTransform));
+        textObj.transform.SetParent(panel.transform, false);
+        TextMeshProUGUI label = textObj.AddComponent<TextMeshProUGUI>();
+        label.fontSize = 18;
+        label.color = Color.white;
+        label.raycastTarget = false;
+        label.text = controlsText;
+
+        RectTransform textRect = textObj.GetComponent<RectTransform>();
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = new Vector2(pad, pad);
+        textRect.offsetMax = new Vector2(-pad, -pad);
+
+        Vector2 textSize = label.GetPreferredValues(controlsText);
+        RectTransform panelRect = panel.GetComponent<RectTransform>();
+        panelRect.anchorMin = panelRect.anchorMax = new Vector2(0, 1);
+        panelRect.pivot = new Vector2(0, 1);
+        panelRect.anchoredPosition = controlsHelpOffset;
+        panelRect.sizeDelta = new Vector2(textSize.x + 4f + pad * 2f, textSize.y + pad * 2f);
     }
 
     // Hide the tooltip n make sure it never blocks mouse clicks
@@ -90,6 +149,7 @@ public class GameManager : MonoBehaviour
         ListenForRemove();
         SetPlacePartHolograph();
         UpdateTooltip();
+        UpdateHoverHighlight();
         CheckStructureConnection();
     }
 
@@ -116,6 +176,75 @@ public class GameManager : MonoBehaviour
         tooltipLabel.text = string.Join("\n", reasons);
         tooltip.gameObject.SetActive(true);
         tooltip.position = (Vector2)Input.mousePosition + tooltipOffset;
+    }
+
+    // Highlight the placed part under the cursor so it's clear what right click will delete
+    void UpdateHoverHighlight()
+    {
+        Material highlight = deleteHighlight != null ? deleteHighlight : holographRed;
+        if (highlight == null) return;
+
+        Part target = GetHoveredPart();
+        if (target == null)
+        {
+            if (hoverOriginals.Count > 0) ClearHoverHighlight();
+            hoveredPart = null;
+            return;
+        }
+        // Also reapply if the part's child model was swapped out by UpdateShape
+        if (target != hoveredPart || !HoverIsCurrent())
+        {
+            ClearHoverHighlight();
+            ApplyHoverHighlight(target, highlight);
+        }
+    }
+
+    // The placed part under the cursor that right click would remove, or null
+    Part GetHoveredPart()
+    {
+        if (parts.Count <= 1) return null; // matches RemoveSelectedPart, nothing can be removed
+        if (UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) return null;
+        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        RaycastHit hit;
+        if (Physics.Raycast(ray, out hit, 100))
+        {
+            Part p = hit.transform.gameObject.GetComponentInParent<Part>();
+            if (p != null && p != placePart && parts.Contains(p)) return p;
+        }
+        return null;
+    }
+
+    // True if every renderer on the hovered part is already highlighted
+    bool HoverIsCurrent()
+    {
+        foreach (MeshRenderer r in hoveredPart.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (!hoverOriginals.ContainsKey(r)) return false;
+        }
+        return true;
+    }
+
+    void ApplyHoverHighlight(Part target, Material highlight)
+    {
+        hoveredPart = target;
+        foreach (MeshRenderer r in target.GetComponentsInChildren<MeshRenderer>())
+        {
+            Material[] original = r.sharedMaterials;
+            hoverOriginals[r] = original;
+            Material[] swapped = new Material[original.Length];
+            for (int i = 0; i < swapped.Length; i++) swapped[i] = highlight;
+            r.sharedMaterials = swapped;
+        }
+    }
+
+    // Put the original materials back (skipping renderers that were destroyed)
+    void ClearHoverHighlight()
+    {
+        foreach (KeyValuePair<MeshRenderer, Material[]> pair in hoverOriginals)
+        {
+            if (pair.Key != null) pair.Key.sharedMaterials = pair.Value;
+        }
+        hoverOriginals.Clear();
     }
 
     //Add incompatability points to any part that is not properly connected
