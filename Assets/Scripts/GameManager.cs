@@ -20,7 +20,13 @@ public class GameManager : MonoBehaviour
     List<Part> partsCatalogue = new List<Part>();
     List<IncompatabilityPoint> incompatabilityPoints = new List<IncompatabilityPoint>();
     public List<string> partFolderNames = new List<string>();
-    
+
+    // Tooltip UI (assign in inspector): a panel RectTransform containing a TMP_Text label.
+    public RectTransform tooltip;
+    public TMP_Text tooltipLabel;
+    public Vector2 tooltipOffset = new Vector2(16, -16);
+    bool placePartValid = true;
+
     /**
     * Place first part and populate part selector with parts from project folder.
     **/
@@ -30,20 +36,33 @@ public class GameManager : MonoBehaviour
         ReadParts();
         InitPartSelector();
         NewPlacePart(partSelector.value);
+        InitTooltip();
+    }
+
+    // Hide the tooltip n make sure it never blocks mouse clicks
+    void InitTooltip()
+    {
+        if (tooltip == null) return;
+        tooltip.pivot = new Vector2(0, 1);
+        foreach (UnityEngine.UI.Graphic g in tooltip.GetComponentsInChildren<UnityEngine.UI.Graphic>()) g.raycastTarget = false;
+        tooltip.gameObject.SetActive(false);
     }
 
     //Add first part to scene based on startingPartPref
-    void InitStartingPart() {
+    void InitStartingPart()
+    {
         Part startingPart = GameObject.Instantiate(startingPartPref).GetComponent<Part>();
         startingPart.Init();
         startingPart.SetGridPosition(Vector3Int.zero);
         parts.Add(startingPart);
-        startingPart.SetPlaced(true,new List<Surface>());
+        startingPart.SetPlaced(true, new List<Surface>());
     }
 
     // Read parts from Parts folder into partsCatalogue (to be shown in the dropdown menu)
-    void ReadParts() {
-        foreach(string folderName in partFolderNames) {
+    void ReadParts()
+    {
+        foreach (string folderName in partFolderNames)
+        {
             GameObject[] files = Resources.LoadAll<GameObject>("Parts/" + folderName + "/Main");
             partsCatalogue.Add(files[0].GetComponent<Part>());
         }
@@ -52,7 +71,8 @@ public class GameManager : MonoBehaviour
     // Populate dropdown with all part selections
     void InitPartSelector()
     {
-        foreach(Part p in partsCatalogue) {
+        foreach (Part p in partsCatalogue)
+        {
             partSelector.options.Add(new TMP_Dropdown.OptionData(p.name));
         }
         partSelector.value = 0;
@@ -69,12 +89,40 @@ public class GameManager : MonoBehaviour
         ListenForPlace();
         ListenForRemove();
         SetPlacePartHolograph();
+        UpdateTooltip();
         CheckStructureConnection();
     }
 
+    // Keep incompatilibty tooltip next to cursor
+    void UpdateTooltip()
+    {
+        if (tooltip == null) return;
+        bool pointerOverUI = UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+        if (placePart == null || placePart.GetPlaced() || placePartValid || pointerOverUI)
+        {
+            tooltip.gameObject.SetActive(false);
+            return;
+        }
+        List<string> reasons = new List<string>();
+        foreach (IncompatabilityPoint point in incompatabilityPoints)
+        {
+            if (point.source == placePart && !reasons.Contains(point.description)) reasons.Add(point.description);
+        }
+        if (reasons.Count == 0)
+        {
+            tooltip.gameObject.SetActive(false);
+            return;
+        }
+        tooltipLabel.text = string.Join("\n", reasons);
+        tooltip.gameObject.SetActive(true);
+        tooltip.position = (Vector2)Input.mousePosition + tooltipOffset;
+    }
+
     //Add incompatability points to any part that is not properly connected
-    void CheckStructureConnection() {
-        foreach(Part part in parts) {
+    void CheckStructureConnection()
+    {
+        foreach (Part part in parts)
+        {
             ValidPartLocation(part); //don't do anything with result, incompatability points will be added
         }
     }
@@ -83,14 +131,14 @@ public class GameManager : MonoBehaviour
     void SetPlacePartHolograph()
     {
         if (placePart.GetPlaced()) return;
-        if (ValidPartLocation(placePart)) placePart.SetHolograph(holographBlue);
-        else placePart.SetHolograph(holographRed);
+        placePartValid = ValidPartLocation(placePart);
+        placePart.SetHolograph(placePartValid ? holographBlue : holographRed);
     }
 
     // Add the current part to the list of all parts and create a new part to be moved/placed
     void FinalizePlacement()
     {
-        placePart.SetPlaced(true,MatchingSurfaces(placePart));
+        placePart.SetPlaced(true, MatchingSurfaces(placePart));
         parts.Add(placePart);
         NewPlacePart(partSelector.value);
     }
@@ -98,7 +146,7 @@ public class GameManager : MonoBehaviour
     // Remove previous placePart, if it exists, and create a new one at 0,0,0
     void NewPlacePart(int partIndex)
     {
-        if (placePart != null && !placePart.GetPlaced()) 
+        if (placePart != null && !placePart.GetPlaced())
         {
             Destroy(placePart.gameObject);
             parts.Remove(placePart);
@@ -117,45 +165,63 @@ public class GameManager : MonoBehaviour
     }
 
     // Returns a list of all surfaces that can connect to a surface of an adjacent part
-    List<Surface> MatchingSurfaces(Part exclude) {
+    List<Surface> MatchingSurfaces(Part exclude)
+    {
         List<Surface> connectionAccumulator = new List<Surface>();
-        foreach(PartCell selectedCell in exclude.occupiedCells)
+        bool foundMismatch = false;
+        foreach (PartCell selectedCell in exclude.occupiedCells)
         {
-            foreach(KeyValuePair<Vector3Int,Surface> surface in selectedCell.surfaces)
+            foreach (KeyValuePair<Vector3Int, Surface> surface in selectedCell.surfaces)
             {
-                foreach(Part part in parts)
+                foreach (Part part in parts)
                 {
                     if (part == exclude) continue;
-                    foreach(PartCell existingCell in part.occupiedCells)
+                    foreach (PartCell existingCell in part.occupiedCells)
                     {
-                        if ((selectedCell.pos + exclude.GetGridPosition() + surface.Key).Equals(existingCell.pos + part.GetGridPosition())) {
+                        if ((selectedCell.pos + exclude.GetGridPosition() + surface.Key).Equals(existingCell.pos + part.GetGridPosition()))
+                        {
                             Surface other = existingCell.surfaces[surface.Key * -1];
-                            if(Part.CanSurfacesConnect(surface.Value.type,other.type)) {
+                            if (Part.CanSurfacesConnect(surface.Value.type, other.type))
+                            {
                                 surface.Value.connectedSurface = other;
                                 connectionAccumulator.Add(surface.Value);
-                            } else {
+                            }
+                            else
+                            {
                                 surface.Value.connectedSurface = null;
+                                foundMismatch = true;
+                                incompatabilityPoints.Add(IncompatabilityPoint.SurfaceMismatch(exclude,
+                                    selectedCell.pos + exclude.GetGridPosition(), surface.Value.type, PartName(exclude),
+                                    existingCell.pos + part.GetGridPosition(), other.type, PartName(part)));
                             }
                         }
                     }
                 }
             }
         }
-        if(connectionAccumulator.Count == 0) incompatabilityPoints.Add(new IncompatabilityPoint(exclude.GetGridPosition(),exclude.name + "Cannot connect to any adjacent surface."));
+        if (connectionAccumulator.Count == 0 && !foundMismatch) incompatabilityPoints.Add(IncompatabilityPoint.NoValidConnection(exclude, exclude.GetGridPosition(), PartName(exclude)));
         return connectionAccumulator;
     }
 
+    // Remove "(Clone)" suffix
+    static string PartName(Part p)
+    {
+        return p.name.Replace("(Clone)", "").Trim();
+    }
+
     // Returns true if at least one of this part's cells is in the same position as a cell of another part
-    bool PartOverlapsOthers(Part exclude) {
-        foreach(PartCell placeCell in exclude.occupiedCells)
+    bool PartOverlapsOthers(Part exclude)
+    {
+        foreach (PartCell placeCell in exclude.occupiedCells)
         {
-            foreach(Part part in parts)
+            foreach (Part part in parts)
             {
                 if (part == exclude) continue;
-                foreach(PartCell existingCell in part.occupiedCells)
+                foreach (PartCell existingCell in part.occupiedCells)
                 {
-                    if ((placeCell.pos + placePart.GetGridPosition()).Equals(existingCell.pos + part.GetGridPosition())) {
-                        incompatabilityPoints.Add(new IncompatabilityPoint(placePart.GetGridPosition() + placeCell.pos,"Parts overlap here."));
+                    if ((placeCell.pos + exclude.GetGridPosition()).Equals(existingCell.pos + part.GetGridPosition()))
+                    {
+                        incompatabilityPoints.Add(IncompatabilityPoint.Overlap(exclude, exclude.GetGridPosition() + placeCell.pos, PartName(exclude), PartName(part)));
                         return true;
                     }
                 }
@@ -178,7 +244,8 @@ public class GameManager : MonoBehaviour
             Vector3 centerToHit = hit.point - nearestGridCenter;
             Vector3Int centerToHitSimplified = SimplifyDirection(centerToHit);
             Vector3Int newPosition = nearestGridCenter + centerToHitSimplified;
-            if(newPosition != placePart.GetGridPosition()) {
+            if (newPosition != placePart.GetGridPosition())
+            {
                 placePart.SetGridPosition(nearestGridCenter + centerToHitSimplified);
                 nearestCenter = nearestGridCenter;
             }
@@ -196,12 +263,14 @@ public class GameManager : MonoBehaviour
         {
             placePart.Rotate(false);
         }
-        
+
     }
 
     // Places part when left mouse button pressed, if part is in a location possible to be placed in
-    void ListenForPlace() {
-        if(!UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) {
+    void ListenForPlace()
+    {
+        if (!UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+        {
             if (Input.GetMouseButtonDown(0) && ValidPartLocation(placePart))
             {
                 FinalizePlacement();
@@ -210,8 +279,10 @@ public class GameManager : MonoBehaviour
     }
 
     // Remove the part that is selected by the cursor if right mouse button pressed
-    void ListenForRemove() {
-        if(!UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) {
+    void ListenForRemove()
+    {
+        if (!UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+        {
             if (Input.GetMouseButtonDown(1))
             {
                 RemoveSelectedPart();
@@ -222,15 +293,17 @@ public class GameManager : MonoBehaviour
     // Cast a ray from the camera to the cursor. Remove the part intersected by the ray,
     // and disconnect all surfaces from adjacent parts. Update the shapes of all
     // adjacent parts.
-    void RemoveSelectedPart() {
-        if(parts.Count <= 1) return;
+    void RemoveSelectedPart()
+    {
+        if (parts.Count <= 1) return;
         Ray ray = cam.ScreenPointToRay(Input.mousePosition);
         RaycastHit hit;
         if (Physics.Raycast(ray, out hit, 100))
         {
             Part collidedPart = hit.transform.gameObject.GetComponentInParent<Part>();
             if (collidedPart == null) return;
-            foreach(Surface surface in collidedPart.connections) {
+            foreach (Surface surface in collidedPart.connections)
+            {
                 surface.connectedSurface.connectedSurface = null;
                 surface.connectedSurface.part.connections.Remove(surface.connectedSurface);
                 surface.connectedSurface.part.UpdateShape();
@@ -245,7 +318,7 @@ public class GameManager : MonoBehaviour
     {
         Vector3Int closest = p.GetGridPosition();
         float closestDist = float.MaxValue;
-        foreach(PartCell occupiedCell in p.occupiedCells)
+        foreach (PartCell occupiedCell in p.occupiedCells)
         {
             Vector3Int tempGridCell = occupiedCell.pos + p.GetGridPosition();
             float tempDist = (inPos - tempGridCell).magnitude;
@@ -261,13 +334,15 @@ public class GameManager : MonoBehaviour
     // Turn a vector into a unit Vector3Int based on it's most significant element
     public static Vector3Int SimplifyDirection(Vector3 dir)
     {
-        if(Mathf.Abs(dir.x) > Mathf.Abs(dir.y) && Mathf.Abs(dir.x) > Mathf.Abs(dir.z))
+        if (Mathf.Abs(dir.x) > Mathf.Abs(dir.y) && Mathf.Abs(dir.x) > Mathf.Abs(dir.z))
         {
             return (int)Mathf.Sign(dir.x) * Vector3Int.right;
-        } else if (Mathf.Abs(dir.y) > Mathf.Abs(dir.x) && Mathf.Abs(dir.y) > Mathf.Abs(dir.z))
+        }
+        else if (Mathf.Abs(dir.y) > Mathf.Abs(dir.x) && Mathf.Abs(dir.y) > Mathf.Abs(dir.z))
         {
             return (int)Mathf.Sign(dir.y) * Vector3Int.up;
-        } else
+        }
+        else
         {
             return (int)Mathf.Sign(dir.z) * Vector3Int.forward;
         }
@@ -276,12 +351,13 @@ public class GameManager : MonoBehaviour
     private void OnDrawGizmos()
     {
         if (placePart == null) return;
-        
-        foreach(PartCell occupiedCell in placePart.occupiedCells)
+
+        foreach (PartCell occupiedCell in placePart.occupiedCells)
         {
             Gizmos.color = Color.blue;
             Gizmos.DrawWireCube(occupiedCell.pos + placePart.GetGridPosition(), Vector3.one);
-            foreach(KeyValuePair<Vector3Int,Surface> surface in occupiedCell.surfaces) {
+            foreach (KeyValuePair<Vector3Int, Surface> surface in occupiedCell.surfaces)
+            {
                 if (surface.Value.type == SurfaceType.Closed) continue;
                 if (surface.Value.type == SurfaceType.Flat) Gizmos.color = Color.orange;
                 if (surface.Value.type == SurfaceType.Center) Gizmos.color = Color.purple;
@@ -297,11 +373,6 @@ public class GameManager : MonoBehaviour
             {
                 Gizmos.DrawWireCube(occupiedCell.pos + part.GetGridPosition(), Vector3.one);
             }
-        }
-
-        Gizmos.color = Color.black;
-        foreach(IncompatabilityPoint point in incompatabilityPoints) {
-            Gizmos.DrawSphere(point.position,0.4f);
         }
 
         Gizmos.color = Color.red;
