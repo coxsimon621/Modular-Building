@@ -686,8 +686,8 @@ public class GameManager : MonoBehaviour
             foreach (KeyValuePair<Vector3Int, Surface> surface in occupiedCell.surfaces)
             {
                 if (surface.Value.type == SurfaceType.Closed) continue;
-                if (surface.Value.type == SurfaceType.Flat) Gizmos.color = Color.orange;
-                if (surface.Value.type == SurfaceType.Center) Gizmos.color = Color.purple;
+                if (surface.Value.type == SurfaceType.Flat) Gizmos.color = new Color(1.0f, 0.5f, 0.0f, 1.0f);
+                if (surface.Value.type == SurfaceType.Center) Gizmos.color = new Color(1.0f, 0.0f, 1.0f, 1.0f);
                 if (surface.Value.type == SurfaceType.All) Gizmos.color = Color.red;
                 Gizmos.DrawSphere(occupiedCell.pos + placePart.GetGridPosition() + (Vector3)surface.Key * 0.5f, 0.15f);
             }
